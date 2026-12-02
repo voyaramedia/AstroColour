@@ -1,0 +1,765 @@
+{
+  "users": [],
+  "wardrobe": [],
+  "savedOutfits": [],
+  "calendar": [],
+  "notifications": [],
+  "plans": [
+    {
+      "id": "free",
+      "name": "Free",
+      "priceInr": 0,
+      "durationLabel": "Unlimited",
+      "billingCycle": "unlimited",
+      "discountPercent": 0,
+      "freeTrialDays": 0,
+      "maxWardrobeItems": 40,
+      "maxDailyAiCalls": 15,
+      "maxOutfitRecommendations": 3,
+      "active": true,
+      "features": [
+        "Daily Lucky Colour & Horoscope Summary",
+        "Digital Wardrobe up to 40 items",
+        "Up to 3 owned-wardrobe outfit looks per request",
+        "Basic Colour Harmony & Outfit Score",
+        "15 Daily AI Styling Actions"
+      ]
+    },
+    {
+      "id": "basic",
+      "name": "Basic",
+      "priceInr": 99,
+      "durationLabel": "Monthly",
+      "billingCycle": "monthly",
+      "discountPercent": 0,
+      "freeTrialDays": 7,
+      "maxWardrobeItems": 100,
+      "maxDailyAiCalls": 40,
+      "maxOutfitRecommendations": 4,
+      "active": true,
+      "features": [
+        "Daily Horoscope Colour + Tomorrow 8:00 PM Reminder",
+        "Digital Wardrobe up to 100 items",
+        "Occasion-Based Recommendations (13 Occasions)",
+        "6-Factor Outfit Score Breakdown",
+        "Weekly Outfit Planner & Saved Outfits"
+      ]
+    },
+    {
+      "id": "premium",
+      "name": "Premium",
+      "priceInr": 199,
+      "durationLabel": "Monthly",
+      "billingCycle": "monthly",
+      "discountPercent": 0,
+      "freeTrialDays": 14,
+      "maxWardrobeItems": -1,
+      "maxDailyAiCalls": -1,
+      "maxOutfitRecommendations": 5,
+      "active": true,
+      "features": [
+        "Unlimited Digital Wardrobe & Multi-Garment AI Extraction",
+        "Unlimited AI Outfit Combinations & Visual Styling Board",
+        "Daily & Tomorrow Colour Recommendations + Smart Alerts",
+        "Full Monthly Outfit Calendar & Wear History",
+        "Priority AI Natural-Language Wardrobe Search"
+      ]
+    }
+  ],
+  "payments": [],
+  "scoringWeights": {
+    "horoscopeMatch": 25,
+    "colourHarmony": 25,
+    "occasionSuitability": 20,
+    "styleCompatibility": 15,
+    "footwearCompatibility": 10,
+    "accessoryCompatibility": 5
+  },
+  "settings": {
+    "defaultReminderTime": "20:00",
+    "horoscopeTone": "Editorial Luxury",
+    "siteAnnouncement": "",
+    "enableShoppingSuggestions": false
+  },
+  "briefCache": {
+    "usr-mx06yks0:2026-11-28": {
+      "date": "2026-11-28",
+      "tomorrowDate": "2026-11-29",
+      "context": {
+        "occasion": "Office",
+        "weather": "Mild & Breezy (16–23°C)",
+        "season": "Autumn"
+      },
+      "luckyColour": {
+        "date": "2026-11-28",
+        "zodiacSign": "Taurus",
+        "astrologySystem": "Vedic",
+        "primaryColour": {
+          "name": "Deep Prussian Navy",
+          "hex": "#1F2A44"
+        },
+        "secondaryColour": {
+          "name": "Warm Camel Tan",
+          "hex": "#B68F66"
+        },
+        "avoidColour": {
+          "name": "Harsh Scarlet Red",
+          "hex": "#C81D25",
+          "reason": "Overly aggressive crimson tones can disrupt Saturday's composed Saturnian rhythm and unsettle Taurus's grounded earth temperament."
+        },
+        "neutralSupporting": [
+          {
+            "name": "Ivory Cream",
+            "hex": "#F4F0E6"
+          },
+          {
+            "name": "Warm Sand",
+            "hex": "#D8C7A5"
+          },
+          {
+            "name": "Charcoal Slate",
+            "hex": "#46494E"
+          }
+        ],
+        "suggestedPalette": [
+          "#1F2A44",
+          "#B68F66",
+          "#F4F0E6",
+          "#D8C7A5"
+        ],
+        "recommendedFor": [
+          "Executive Presence",
+          "Grounded Focus",
+          "Strategic Clarity",
+          "Tactile Comfort"
+        ],
+        "recommendedAccessories": [
+          "Brushed steel dress watch on tan leather",
+          "Cognac vegetable-tanned leather belt",
+          "Warm tortoiseshell acetate frames"
+        ],
+        "planetaryInfluence": "Saturday carries Saturn's disciplined, structural energy, harmonizing with Venus-ruled Taurus through refined dark blues and rich tactile neutrals.",
+        "horoscopeSummary": "A steady, productive rhythm defines your day, rewarding deliberate communication and polished presentation in professional settings. Offered as lifestyle and aesthetic inspiration rather than a fixed forecast.",
+        "explanation": "For a Taurus with a warm undertone, anchoring Saturn's disciplined Deep Prussian Navy with Warm Camel Tan softens high-contrast edges and flatters golden skin warmth while projecting understated authority.",
+        "confidenceScore": 91,
+        "confidenceLabel": "High Alignment"
+      },
+      "tomorrowColour": {
+        "date": "2026-11-29",
+        "zodiacSign": "Taurus",
+        "astrologySystem": "Vedic",
+        "primaryColour": {
+          "name": "Burnished Amber Gold",
+          "hex": "#C28B4E"
+        },
+        "secondaryColour": {
+          "name": "Ivory White",
+          "hex": "#F7F5EE"
+        },
+        "avoidColour": {
+          "name": "Dull Ash Grey",
+          "hex": "#7A7D82",
+          "reason": "Flat, cool-toned grey mutes Sunday's solar radiance and can wash out your natural warm undertone."
+        },
+        "neutralSupporting": [
+          {
+            "name": "Warm Sand",
+            "hex": "#D8C7A5"
+          },
+          {
+            "name": "Cognac Brown",
+            "hex": "#8C5230"
+          },
+          {
+            "name": "Midnight Navy",
+            "hex": "#1D273B"
+          }
+        ],
+        "suggestedPalette": [
+          "#C28B4E",
+          "#F7F5EE",
+          "#D8C7A5",
+          "#8C5230"
+        ],
+        "recommendedFor": [
+          "Personal Magnetism",
+          "Creative Renewal",
+          "Warmth",
+          "Social Ease"
+        ],
+        "recommendedAccessories": [
+          "Burnished gold-tone or steel timepiece",
+          "Suede loafers in warm cognac",
+          "Minimalist leather cardholder"
+        ],
+        "planetaryInfluence": "Sunday is governed by Surya, the Sun, inviting luminous amber tones and crisp ivory layers that amplify Taurus's appreciation for timeless luxury.",
+        "horoscopeSummary": "Expect heightened optimism and effortless rapport in social or restorative weekend plans, making warm sunlit hues especially uplifting. Presented for style and entertainment guidance.",
+        "explanation": "Burnished Amber Gold resonates directly with Sunday's solar vitality while complementing your warm complexion, balanced effortlessly by crisp Ivory White for an editorial weekend palette.",
+        "confidenceScore": 88,
+        "confidenceLabel": "High Alignment"
+      },
+      "outfits": [
+        {
+          "id": "outfit-2",
+          "title": "Autumnal Camel & Charcoal",
+          "upperItemId": "usr-mx06-up-sky-blue-shirt",
+          "layerItemId": "usr-mx06-up-camel-sweater",
+          "lowerItemId": "usr-mx06-low-charcoal-trousers",
+          "footwearItemId": "usr-mx06-foot-black-derbies",
+          "accessoryItemIds": [
+            "usr-mx06-acc-steel-watch"
+          ],
+          "scores": {
+            "overall": 92,
+            "horoscopeMatch": 91,
+            "colourHarmony": 95,
+            "occasionSuitability": 86,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 96,
+            "accessoryCompatibility": 88
+          },
+          "reasons": [
+            "Features today's Warm Camel Tan secondary colour in breathable merino knitwear ideal for 16 to 23 degrees Celsius.",
+            "Delivers composed boardroom polish with pleated worsted wool and classic burnished footwear.",
+            "Harmonizes cool slate neutrals with warm knit textures for a refined Taurus office statement."
+          ],
+          "stylingNote": "Layer the Camel Merino Crewneck Sweater neatly over the Sky Blue Chambray Casual Shirt with collar points tucked in, paired with Charcoal Pleated Wool Trousers, Obsidian Cap-Toe Derby Shoes, and the Brushed Steel Ivory-Dial Watch.",
+          "colourHarmonyNote": "The Camel Merino Crewneck Sweater introduces rich warmth over the Sky Blue Chambray Casual Shirt, anchored cleanly by Charcoal Pleated Wool Trousers and Obsidian Cap-Toe Derby Shoes."
+        },
+        {
+          "id": "outfit-1",
+          "title": "The Tailored Saturnian Anchor",
+          "upperItemId": "usr-mx06-up-white-oxford",
+          "layerItemId": "usr-mx06-up-navy-blazer",
+          "lowerItemId": "usr-mx06-low-sand-chinos",
+          "footwearItemId": "usr-mx06-foot-cognac-loafers",
+          "accessoryItemIds": [
+            "usr-mx06-acc-steel-watch",
+            "usr-mx06-acc-cognac-belt"
+          ],
+          "scores": {
+            "overall": 90,
+            "horoscopeMatch": 93,
+            "colourHarmony": 81,
+            "occasionSuitability": 93,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 96,
+            "accessoryCompatibility": 95
+          },
+          "reasons": [
+            "Centres today's Deep Prussian Navy primary shade through a structured wool layer suited for breezy autumn office hours.",
+            "Balances formality with your preferred Smart Casual aesthetic using crisp shirting and tailored twill.",
+            "Flatters a warm skin undertone by pairing ivory and sand neutrals with rich cognac leather accents."
+          ],
+          "stylingNote": "Wear the Crisp White Oxford Shirt unbuttoned at the collar beneath the Deep Navy Merino Wool Blazer, cuff the sleeves subtly to reveal the Brushed Steel Ivory-Dial Watch, and pair with Warm Sand Tailored Chinos and Cognac Suede Penny Loafers.",
+          "colourHarmonyNote": "The Deep Navy Merino Wool Blazer grounds the Crisp White Oxford Shirt and Warm Sand Tailored Chinos, while the Cognac Suede Penny Loafers and Cognac Full-Grain Leather Belt echo warm earthy undertones."
+        },
+        {
+          "id": "outfit-3",
+          "title": "Grounded Olive Minimalism",
+          "upperItemId": "usr-mx06-up-olive-linen",
+          "layerItemId": null,
+          "lowerItemId": "usr-mx06-low-navy-trousers",
+          "footwearItemId": "usr-mx06-foot-white-sneakers",
+          "accessoryItemIds": [
+            "usr-mx06-acc-steel-watch",
+            "usr-mx06-acc-cognac-belt",
+            "usr-mx06-acc-tortoise-sunglasses"
+          ],
+          "scores": {
+            "overall": 88,
+            "horoscopeMatch": 92,
+            "colourHarmony": 88,
+            "occasionSuitability": 84,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 80,
+            "accessoryCompatibility": 88
+          },
+          "reasons": [
+            "Pairs today's Midnight Navy palette with an earthy olive hue attuned to Venusian Taurus.",
+            "Keeps you comfortable in mild, breezy autumn weather with breathable Belgian linen and fine tropical wool.",
+            "Translates Smart Casual ease into a sharp, contemporary office silhouette."
+          ],
+          "stylingNote": "Tuck the Olive Tailored Linen Shirt cleanly into the Midnight Navy Formal Trousers secured with the Cognac Full-Grain Leather Belt, finish with Chalk Minimalist Leather Sneakers and the Brushed Steel Ivory-Dial Watch, and carry the Tortoiseshell Acetate Sunglasses for your commute.",
+          "colourHarmonyNote": "The Olive Tailored Linen Shirt enriches the Midnight Navy Formal Trousers with natural earthiness, while the Chalk Minimalist Leather Sneakers, Cognac Full-Grain Leather Belt, and Tortoiseshell Acetate Sunglasses add warm tactile contrast."
+        }
+      ],
+      "scoringWeights": {
+        "horoscopeMatch": 25,
+        "colourHarmony": 25,
+        "occasionSuitability": 20,
+        "styleCompatibility": 15,
+        "footwearCompatibility": 10,
+        "accessoryCompatibility": 5
+      },
+      "verifiedInventoryOnly": true,
+      "generatedAt": "2026-11-28T09:12:19.249Z"
+    },
+    "demo:2026-11-28:Office:Mild & Breezy (16–23°C):Autumn": {
+      "date": "2026-11-28",
+      "tomorrowDate": "2026-11-29",
+      "context": {
+        "occasion": "Office",
+        "weather": "Mild & Breezy (16–23°C)",
+        "season": "Autumn"
+      },
+      "luckyColour": {
+        "date": "2026-11-28",
+        "zodiacSign": "Sagittarius",
+        "astrologySystem": "Vedic",
+        "primaryColour": {
+          "name": "Burnished Ochre",
+          "hex": "#52734D"
+        },
+        "secondaryColour": {
+          "name": "Deep Indigo Navy",
+          "hex": "#D8C7A5"
+        },
+        "avoidColour": {
+          "name": "Stark Neon Coral",
+          "hex": "#991B1B",
+          "reason": "Overly sharp neon coral clashes with today's grounded Saturnian focus and can feel jarring against warm autumn undertones."
+        },
+        "neutralSupporting": [
+          {
+            "name": "Warm Sand",
+            "hex": "#F4F0E6"
+          },
+          {
+            "name": "Ivory Cream",
+            "hex": "#F4F0E6"
+          },
+          {
+            "name": "Charcoal Slate",
+            "hex": "#F4F0E6"
+          }
+        ],
+        "suggestedPalette": [
+          "#52734D",
+          "#D8C7A5",
+          "#F4F0E6",
+          "#F4F0E6"
+        ],
+        "recommendedFor": [
+          "Career Focus",
+          "Grounded Confidence",
+          "Executive Clarity",
+          "Solar Return Ease"
+        ],
+        "recommendedAccessories": [
+          "Brushed steel timepiece with warm tan leather strap",
+          "Vegetable-tanned cognac leather belt",
+          "Warm tortoiseshell acetate frames for the commute"
+        ],
+        "planetaryInfluence": "Vedic Saturday (Shani) aligned with your Sagittarius Solar Return invites disciplined Jupiterian warmth paired with structured navy.",
+        "horoscopeSummary": "As a lifestyle perspective for your birthday week, steady earth and gold tones support thoughtful leadership, clear communication, and composed presence at work.",
+        "explanation": "Presented as editorial lifestyle and entertainment guidance, Burnished Ochre flatters warm undertones while Deep Indigo Navy anchors your Smart Casual office wardrobe for crisp autumn air.",
+        "confidenceScore": 92,
+        "confidenceLabel": "High Alignment"
+      },
+      "tomorrowColour": {
+        "date": "2026-11-29",
+        "zodiacSign": "Sagittarius",
+        "astrologySystem": "Vedic",
+        "primaryColour": {
+          "name": "Sunlit Terracotta",
+          "hex": "#52734D"
+        },
+        "secondaryColour": {
+          "name": "Warm Ivory",
+          "hex": "#D8C7A5"
+        },
+        "avoidColour": {
+          "name": "Icy Ash Lavender",
+          "hex": "#991B1B",
+          "reason": "Cool, muted ash tones may dampen tomorrow's vibrant solar energy and wash out warm complexions."
+        },
+        "neutralSupporting": [
+          {
+            "name": "Camel Tan",
+            "hex": "#F4F0E6"
+          },
+          {
+            "name": "Olive Moss",
+            "hex": "#F4F0E6"
+          },
+          {
+            "name": "Midnight Navy",
+            "hex": "#F4F0E6"
+          }
+        ],
+        "suggestedPalette": [
+          "#52734D",
+          "#D8C7A5",
+          "#F4F0E6",
+          "#F4F0E6"
+        ],
+        "recommendedFor": [
+          "Creative Momentum",
+          "Warm Hospitality",
+          "Personal Renewal"
+        ],
+        "recommendedAccessories": [
+          "Cognac calf suede loafers",
+          "Minimalist steel-cased dress watch",
+          "Fine-grain tan leather cardholder"
+        ],
+        "planetaryInfluence": "Vedic Sunday (Surya) illuminates Sagittarius with radiant confidence, highlighting warm amber, terracotta, and luminous ivory accents.",
+        "horoscopeSummary": "From an entertainment and style standpoint, tomorrow favours effortless warmth, social ease, and restorative leisure after a focused week.",
+        "explanation": "Designed as seasonal colour inspiration, Sunlit Terracotta brings out natural warmth in your skin tone and transitions smoothly from relaxed brunch to evening plans.",
+        "confidenceScore": 89,
+        "confidenceLabel": "High Alignment"
+      },
+      "outfits": [
+        {
+          "id": "outfit-4",
+          "title": "Autumn Olive Tailoring",
+          "upperItemId": "demo-up-olive-linen",
+          "layerItemId": null,
+          "lowerItemId": "demo-low-charcoal-trousers",
+          "footwearItemId": "demo-foot-black-derbies",
+          "accessoryItemIds": [
+            "demo-acc-steel-watch"
+          ],
+          "scores": {
+            "overall": 91,
+            "horoscopeMatch": 93,
+            "colourHarmony": 93,
+            "occasionSuitability": 85,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 96,
+            "accessoryCompatibility": 88
+          },
+          "reasons": [
+            "Earthy olive flatters warm undertones and reflects grounded Saturnian stability for work.",
+            "Lightweight Belgian linen keeps you comfortable during the 23 degree midday peak.",
+            "Streamlined two-piece tailoring delivers understated luxury for focused office hours."
+          ],
+          "stylingNote": "Give the cuffs of the Olive Tailored Linen Shirt a single crisp turn to showcase the Brushed Steel Ivory-Dial Watch and keep the silhouette sharp from desk to evening.",
+          "colourHarmonyNote": "The Olive Tailored Linen Shirt introduces muted botanical warmth that pairs cleanly with Charcoal Pleated Wool Trousers and Obsidian Cap-Toe Derby Shoes."
+        },
+        {
+          "id": "outfit-1",
+          "title": "Solar Return Executive",
+          "upperItemId": "demo-up-white-oxford",
+          "layerItemId": "demo-up-navy-blazer",
+          "lowerItemId": "demo-low-sand-chinos",
+          "footwearItemId": "demo-foot-cognac-loafers",
+          "accessoryItemIds": [
+            "demo-acc-steel-watch",
+            "demo-acc-cognac-belt"
+          ],
+          "scores": {
+            "overall": 85,
+            "horoscopeMatch": 70,
+            "colourHarmony": 81,
+            "occasionSuitability": 93,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 96,
+            "accessoryCompatibility": 95
+          },
+          "reasons": [
+            "Pairs today's secondary Deep Indigo Navy with Warm Sand for balanced Vedic Saturday composure.",
+            "Delivers polished Smart Casual authority tailored for an autumn office setting.",
+            "Breathable oxford cotton layered under hopsack merino handles 16 to 23 degree transitions effortlessly."
+          ],
+          "stylingNote": "Leave the Crisp White Oxford Shirt collar unbuttoned for Smart Casual ease, anchor the waist with the Cognac Full-Grain Leather Belt, and finish with the Brushed Steel Ivory-Dial Watch.",
+          "colourHarmonyNote": "The Crisp White Oxford Shirt brightens your warm complexion while the Deep Navy Merino Wool Blazer grounds the Warm Sand Tailored Chinos and Cognac Suede Penny Loafers."
+        },
+        {
+          "id": "outfit-3",
+          "title": "Modern Ivory & Charcoal",
+          "upperItemId": "demo-up-cream-tee",
+          "layerItemId": "demo-up-navy-blazer",
+          "lowerItemId": "demo-low-charcoal-trousers",
+          "footwearItemId": "demo-foot-white-sneakers",
+          "accessoryItemIds": [
+            "demo-acc-steel-watch",
+            "demo-acc-tortoise-sunglasses"
+          ],
+          "scores": {
+            "overall": 85,
+            "horoscopeMatch": 72,
+            "colourHarmony": 95,
+            "occasionSuitability": 84,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 80,
+            "accessoryCompatibility": 88
+          },
+          "reasons": [
+            "Incorporates Ivory Cream and Charcoal Slate neutrals highlighted in today's palette.",
+            "Balances relaxed office creativity with sharp tailoring for mild autumn weather.",
+            "Offers clean, contemporary proportions aligned with a Smart Casual preference."
+          ],
+          "stylingNote": "Tuck the Heavyweight Cream Crewneck T-Shirt neatly into the Charcoal Pleated Wool Trousers, wear the Brushed Steel Ivory-Dial Watch on the wrist, and carry Tortoiseshell Acetate Sunglasses for bright outdoor commutes.",
+          "colourHarmonyNote": "The Heavyweight Cream Crewneck T-Shirt softens the Deep Navy Merino Wool Blazer against Charcoal Pleated Wool Trousers, while Chalk Minimalist Leather Sneakers echo the top layer."
+        },
+        {
+          "id": "outfit-2",
+          "title": "Camel & Chambray Atelier",
+          "upperItemId": "demo-up-sky-blue-shirt",
+          "layerItemId": "demo-up-camel-sweater",
+          "lowerItemId": "demo-low-navy-trousers",
+          "footwearItemId": "demo-foot-cognac-loafers",
+          "accessoryItemIds": [
+            "demo-acc-steel-watch",
+            "demo-acc-cognac-belt"
+          ],
+          "scores": {
+            "overall": 80,
+            "horoscopeMatch": 67,
+            "colourHarmony": 74,
+            "occasionSuitability": 89,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 80,
+            "accessoryCompatibility": 95
+          },
+          "reasons": [
+            "Channels Burnished Ochre energy through rich camel knitwear suited to your Sagittarius Solar Return.",
+            "Combines refined office structure with tactile autumn comfort for a breezy day.",
+            "Smart Casual layering lets you adapt smoothly between cool mornings and mild afternoons."
+          ],
+          "stylingNote": "Let the collar tips of the Sky Blue Chambray Casual Shirt peek beneath the Camel Merino Crewneck Sweater, and unify the look with the Cognac Full-Grain Leather Belt and Brushed Steel Ivory-Dial Watch.",
+          "colourHarmonyNote": "The Camel Merino Crewneck Sweater echoes today's golden earth palette over the Sky Blue Chambray Casual Shirt, balanced neatly by Midnight Navy Formal Trousers and Cognac Suede Penny Loafers."
+        }
+      ],
+      "scoringWeights": {
+        "horoscopeMatch": 25,
+        "colourHarmony": 25,
+        "occasionSuitability": 20,
+        "styleCompatibility": 15,
+        "footwearCompatibility": 10,
+        "accessoryCompatibility": 5
+      },
+      "verifiedInventoryOnly": true,
+      "generatedAt": "2026-11-28T09:35:25.878Z"
+    },
+    "demo:2026-11-30:Office:Mild & Breezy (16–23°C):Autumn": {
+      "date": "2026-11-30",
+      "tomorrowDate": "2026-12-01",
+      "context": {
+        "occasion": "Office",
+        "weather": "Mild & Breezy (16–23°C)",
+        "season": "Autumn"
+      },
+      "luckyColour": {
+        "date": "2026-11-30",
+        "zodiacSign": "Sagittarius",
+        "astrologySystem": "Vedic",
+        "primaryColour": {
+          "name": "Sage Green",
+          "hex": "#7B8C70"
+        },
+        "secondaryColour": {
+          "name": "Terracotta",
+          "hex": "#A85E48"
+        },
+        "avoidColour": {
+          "name": "Electric Blue",
+          "hex": "#0055FF",
+          "reason": "Too erratic for today's grounding influence"
+        },
+        "neutralSupporting": [
+          {
+            "name": "Cream",
+            "hex": "#F4F0E6"
+          },
+          {
+            "name": "Sand",
+            "hex": "#D8C7A5"
+          }
+        ],
+        "suggestedPalette": [
+          "#7B8C70",
+          "#A85E48",
+          "#F4F0E6",
+          "#D8C7A5"
+        ],
+        "recommendedFor": [
+          "Decision Making",
+          "Career Growth",
+          "Intellectual Focus"
+        ],
+        "recommendedAccessories": [
+          "Brushed Steel Watch",
+          "Cognac Leather Belt"
+        ],
+        "planetaryInfluence": "Jupiter transiting your House of Work",
+        "horoscopeSummary": "Today marks a period of steady progress. Focus on consolidating your recent professional gains by choosing structured, earthy tones that reflect your ambition.",
+        "explanation": "As a Sagittarius, your warm undertones thrive when anchored by olive and terracotta hues, balancing your natural fire with earth-based steadiness.",
+        "confidenceScore": 92,
+        "confidenceLabel": "High Alignment"
+      },
+      "tomorrowColour": {
+        "date": "2026-12-01",
+        "zodiacSign": "Sagittarius",
+        "astrologySystem": "Vedic",
+        "primaryColour": {
+          "name": "Golden Oak",
+          "hex": "#C68E17"
+        },
+        "secondaryColour": {
+          "name": "Deep Navy",
+          "hex": "#1F2A44"
+        },
+        "avoidColour": {
+          "name": "Neon Pink",
+          "hex": "#FF69B4",
+          "reason": "Distracts from the strategic planning required"
+        },
+        "neutralSupporting": [
+          {
+            "name": "Ivory White",
+            "hex": "#F7F5EE"
+          },
+          {
+            "name": "Charcoal",
+            "hex": "#3B3F46"
+          }
+        ],
+        "suggestedPalette": [
+          "#C68E17",
+          "#1F2A44",
+          "#F7F5EE",
+          "#3B3F46"
+        ],
+        "recommendedFor": [
+          "Strategic Planning",
+          "Leadership",
+          "Optimism"
+        ],
+        "recommendedAccessories": [
+          "Tortoiseshell Sunglasses",
+          "Brushed Steel Watch"
+        ],
+        "planetaryInfluence": "Moon alignment in your sector of communication",
+        "horoscopeSummary": "Tomorrow favors clear articulation of ideas. Wear warm golden tones to radiate personal power while keeping your base grounded in deep, stable neutrals.",
+        "explanation": "Channeling the Sagittarian drive for discovery, these shades optimize your professional charisma and social magnetism.",
+        "confidenceScore": 88,
+        "confidenceLabel": "High Alignment"
+      },
+      "outfits": [
+        {
+          "id": "outfit-1",
+          "title": "The Strategic Professional",
+          "upperItemId": "demo-up-white-oxford",
+          "layerItemId": "demo-up-navy-blazer",
+          "lowerItemId": "demo-low-charcoal-trousers",
+          "footwearItemId": "demo-foot-black-derbies",
+          "accessoryItemIds": [
+            "demo-acc-steel-watch"
+          ],
+          "scores": {
+            "overall": 90,
+            "horoscopeMatch": 81,
+            "colourHarmony": 95,
+            "occasionSuitability": 89,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 96,
+            "accessoryCompatibility": 88
+          },
+          "reasons": [
+            "Professional palette aligns with career focus",
+            "Structured silhouette for office meetings",
+            "Classic tones enhance grounded decision-making"
+          ],
+          "stylingNote": "Tuck the Crisp White Oxford Shirt fully to emphasize the clean lines of the Charcoal Pleated Wool Trousers.",
+          "colourHarmonyNote": "The contrast of Ivory White against Deep Navy creates a timeless, high-authority look."
+        },
+        {
+          "id": "outfit-2",
+          "title": "Earth-Tone Authority",
+          "upperItemId": "demo-up-olive-linen",
+          "layerItemId": null,
+          "lowerItemId": "demo-low-sand-chinos",
+          "footwearItemId": "demo-foot-cognac-loafers",
+          "accessoryItemIds": [
+            "demo-acc-cognac-belt",
+            "demo-acc-steel-watch"
+          ],
+          "scores": {
+            "overall": 90,
+            "horoscopeMatch": 86,
+            "colourHarmony": 88,
+            "occasionSuitability": 91,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 96,
+            "accessoryCompatibility": 95
+          },
+          "reasons": [
+            "Earthy palette balances today's planetary energy",
+            "Linen texture adds a sophisticated, approachable touch",
+            "Matches the warm undertone profile perfectly"
+          ],
+          "stylingNote": "Use the Cognac Full-Grain Leather Belt to tie the loafers to the trousers.",
+          "colourHarmonyNote": "Olive Green and Warm Sand create a complementary monochromatic earth palette."
+        },
+        {
+          "id": "outfit-3",
+          "title": "Modern Business Casual",
+          "upperItemId": "demo-up-sky-blue-shirt",
+          "layerItemId": "demo-up-charcoal-jacket",
+          "lowerItemId": "demo-low-navy-trousers",
+          "footwearItemId": "demo-foot-black-derbies",
+          "accessoryItemIds": [
+            "demo-acc-steel-watch"
+          ],
+          "scores": {
+            "overall": 89,
+            "horoscopeMatch": 82,
+            "colourHarmony": 95,
+            "occasionSuitability": 83,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 96,
+            "accessoryCompatibility": 88
+          },
+          "reasons": [
+            "Professional yet relaxed style for a breeze",
+            "Blue shades encourage clarity in communication",
+            "Layering accommodates changing autumn temps"
+          ],
+          "stylingNote": "Wear the jacket open for a smart-casual office vibe.",
+          "colourHarmonyNote": "Cool blues balanced by the deep neutral Charcoal Moleskin Chore Jacket."
+        },
+        {
+          "id": "outfit-4",
+          "title": "The Refined Intellectual",
+          "upperItemId": "demo-up-cream-tee",
+          "layerItemId": "demo-up-camel-sweater",
+          "lowerItemId": "demo-low-charcoal-trousers",
+          "footwearItemId": "demo-foot-white-sneakers",
+          "accessoryItemIds": [
+            "demo-acc-tortoise-sunglasses",
+            "demo-acc-steel-watch"
+          ],
+          "scores": {
+            "overall": 88,
+            "horoscopeMatch": 85,
+            "colourHarmony": 95,
+            "occasionSuitability": 82,
+            "styleCompatibility": 93,
+            "footwearCompatibility": 80,
+            "accessoryCompatibility": 88
+          },
+          "reasons": [
+            "Camel tones boost natural Sagittarius confidence",
+            "Comfortable yet polished for office output",
+            "Neutral layering provides a focused, clear mind"
+          ],
+          "stylingNote": "Layer the Camel Merino Crewneck Sweater over the Heavyweight Cream Crewneck T-Shirt for a soft textured finish.",
+          "colourHarmonyNote": "Cream and Camel create a warm, inviting luminosity against the neutral Charcoal trousers."
+        }
+      ],
+      "scoringWeights": {
+        "horoscopeMatch": 25,
+        "colourHarmony": 25,
+        "occasionSuitability": 20,
+        "styleCompatibility": 15,
+        "footwearCompatibility": 10,
+        "accessoryCompatibility": 5
+      },
+      "verifiedInventoryOnly": true,
+      "generatedAt": "2026-11-28T09:35:32.768Z"
+    }
+  }
+}

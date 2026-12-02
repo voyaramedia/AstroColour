@@ -1,0 +1,408 @@
+{
+  "profile": {
+    "name": "Arjun",
+    "zodiacSign": "Sagittarius",
+    "birthDate": "1996-11-28",
+    "birthTime": "08:45",
+    "birthLocation": "Mumbai, India",
+    "astrologySystem": "Vedic",
+    "defaultOccasion": "Work / Smart Casual",
+    "defaultWeather": "Mild & Breezy (16–23°C)",
+    "defaultSeason": "Autumn"
+  },
+  "wardrobe": [
+    {
+      "id": "up-olive-linen-shirt",
+      "name": "Olive Tailored Linen Shirt",
+      "category": "upper",
+      "subCategory": "Shirt",
+      "colorName": "Olive Green",
+      "colorHex": "#52734D",
+      "fabric": "100% Belgian Linen",
+      "formality": "Smart Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn"
+      ],
+      "imageUrl": "/src/assets/images/wardrobe_olive_linen_shirt_1795853437909.jpg",
+      "notes": "Breathable tailored cut; wears cleanly untucked or tucked.",
+      "inLaundry": false,
+      "wearCount": 6,
+      "createdAt": "2026-10-01T10:00:00.000Z"
+    },
+    {
+      "id": "up-cream-cotton-tee",
+      "name": "Heavyweight Cream Crewneck Tee",
+      "category": "upper",
+      "subCategory": "T-shirt",
+      "colorName": "Cream",
+      "colorHex": "#F4F0E6",
+      "fabric": "280gsm Organic Cotton",
+      "formality": "Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter"
+      ],
+      "imageUrl": "/src/assets/images/wardrobe_cream_cotton_tee_1795853437658.jpg",
+      "notes": "Base layering staple under blazers or overshirts.",
+      "inLaundry": false,
+      "wearCount": 14,
+      "createdAt": "2026-10-02T10:00:00.000Z"
+    },
+    {
+      "id": "up-navy-wool-blazer",
+      "name": "Deep Navy Merino Wool Blazer",
+      "category": "upper",
+      "subCategory": "Blazer",
+      "colorName": "Deep Navy",
+      "colorHex": "#1F2A44",
+      "fabric": "Hopsack Merino Wool",
+      "formality": "Business",
+      "seasons": [
+        "Spring",
+        "Autumn",
+        "Winter"
+      ],
+      "imageUrl": "/src/assets/images/wardrobe_navy_wool_blazer_1795853438854.jpg",
+      "notes": "Unstructured shoulder, horn buttons.",
+      "inLaundry": false,
+      "wearCount": 8,
+      "createdAt": "2026-10-03T10:00:00.000Z"
+    },
+    {
+      "id": "up-ivory-oxford-shirt",
+      "name": "Ivory Oxford Button-Down Shirt",
+      "category": "upper",
+      "subCategory": "Shirt",
+      "colorName": "Ivory White",
+      "colorHex": "#F7F5EE",
+      "fabric": "Combed Cotton Oxford",
+      "formality": "Business",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter"
+      ],
+      "notes": "Crisp collar roll; pairs with formal and smart-casual bottoms.",
+      "inLaundry": false,
+      "wearCount": 11,
+      "createdAt": "2026-10-04T10:00:00.000Z"
+    },
+    {
+      "id": "up-sage-knit-polo",
+      "name": "Sage Fine-Knit Polo Shirt",
+      "category": "upper",
+      "subCategory": "Polo shirt",
+      "colorName": "Sage Green",
+      "colorHex": "#7A9175",
+      "fabric": "Mercerized Cotton Knit",
+      "formality": "Smart Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn"
+      ],
+      "notes": "Open Johnny collar, breathable knit.",
+      "inLaundry": false,
+      "wearCount": 5,
+      "createdAt": "2026-10-05T10:00:00.000Z"
+    },
+    {
+      "id": "up-camel-merino-sweater",
+      "name": "Camel Crewneck Merino Sweater",
+      "category": "upper",
+      "subCategory": "Sweater",
+      "colorName": "Camel Tan",
+      "colorHex": "#B68F66",
+      "fabric": "Extra-Fine Merino Wool",
+      "formality": "Smart Casual",
+      "seasons": [
+        "Autumn",
+        "Winter"
+      ],
+      "notes": "Mid-weight knit suitable for layering over shirts.",
+      "inLaundry": false,
+      "wearCount": 4,
+      "createdAt": "2026-10-06T10:00:00.000Z"
+    },
+    {
+      "id": "up-charcoal-chore-jacket",
+      "name": "Charcoal Cotton Twill Jacket",
+      "category": "upper",
+      "subCategory": "Jacket",
+      "colorName": "Charcoal Slate",
+      "colorHex": "#3B3F46",
+      "fabric": "Brushed Cotton Moleskin",
+      "formality": "Casual",
+      "seasons": [
+        "Spring",
+        "Autumn",
+        "Winter"
+      ],
+      "notes": "Three-pocket workwear silhouette.",
+      "inLaundry": false,
+      "wearCount": 7,
+      "createdAt": "2026-10-07T10:00:00.000Z"
+    },
+    {
+      "id": "up-oatmeal-hoodie",
+      "name": "Oatmeal Loopback Cotton Hoodie",
+      "category": "upper",
+      "subCategory": "Hoodie",
+      "colorName": "Oatmeal Melange",
+      "colorHex": "#DFD9CE",
+      "fabric": "French Terry Cotton",
+      "formality": "Athletic",
+      "seasons": [
+        "Autumn",
+        "Winter",
+        "Spring"
+      ],
+      "notes": "Relaxed weekend and travel layer.",
+      "inLaundry": false,
+      "wearCount": 9,
+      "createdAt": "2026-10-08T10:00:00.000Z"
+    },
+    {
+      "id": "low-sand-chinos",
+      "name": "Warm Sand Tailored Chinos",
+      "category": "lower",
+      "subCategory": "Chinos",
+      "colorName": "Warm Sand",
+      "colorHex": "#D8C7A5",
+      "fabric": "Stretch Cotton Twill",
+      "formality": "Smart Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn"
+      ],
+      "imageUrl": "/src/assets/images/wardrobe_sand_chinos_1795853439421.jpg",
+      "notes": "Tapered ankle with clean front crease.",
+      "inLaundry": false,
+      "wearCount": 10,
+      "createdAt": "2026-10-09T10:00:00.000Z"
+    },
+    {
+      "id": "low-charcoal-wool-trousers",
+      "name": "Charcoal Pleated Wool Trousers",
+      "category": "lower",
+      "subCategory": "Trousers",
+      "colorName": "Charcoal",
+      "colorHex": "#2E3136",
+      "fabric": "Tropical Weight Wool",
+      "formality": "Formal",
+      "seasons": [
+        "Spring",
+        "Autumn",
+        "Winter"
+      ],
+      "notes": "Single-pleat tailored drape for executive or evening wear.",
+      "inLaundry": false,
+      "wearCount": 7,
+      "createdAt": "2026-10-10T10:00:00.000Z"
+    },
+    {
+      "id": "low-indigo-selvedge-jeans",
+      "name": "Raw Indigo Selvedge Jeans",
+      "category": "lower",
+      "subCategory": "Jeans",
+      "colorName": "Dark Indigo",
+      "colorHex": "#24344D",
+      "fabric": "13oz Japanese Selvedge Denim",
+      "formality": "Casual",
+      "seasons": [
+        "Spring",
+        "Autumn",
+        "Winter"
+      ],
+      "notes": "Clean dark wash with zero distressing.",
+      "inLaundry": false,
+      "wearCount": 13,
+      "createdAt": "2026-10-11T10:00:00.000Z"
+    },
+    {
+      "id": "low-olive-cargo-pants",
+      "name": "Moss Utility Cargo Pants",
+      "category": "lower",
+      "subCategory": "Cargo pants",
+      "colorName": "Moss Green",
+      "colorHex": "#4E5B43",
+      "fabric": "Ripstop Cotton",
+      "formality": "Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn"
+      ],
+      "notes": "Slim pocket gussets for clean casual silhouette.",
+      "inLaundry": false,
+      "wearCount": 5,
+      "createdAt": "2026-10-12T10:00:00.000Z"
+    },
+    {
+      "id": "low-stone-linen-shorts",
+      "name": "Stone Pleated Linen Shorts",
+      "category": "lower",
+      "subCategory": "Shorts",
+      "colorName": "Pale Stone",
+      "colorHex": "#E3DEC9",
+      "fabric": "Linen-Cotton Blend",
+      "formality": "Casual",
+      "seasons": [
+        "Summer",
+        "Spring"
+      ],
+      "notes": "7-inch inseam for warm sunny days.",
+      "inLaundry": false,
+      "wearCount": 3,
+      "createdAt": "2026-10-13T10:00:00.000Z"
+    },
+    {
+      "id": "foot-cognac-suede-loafers",
+      "name": "Cognac Suede Penny Loafers",
+      "category": "footwear",
+      "subCategory": "Loafers",
+      "colorName": "Cognac Brown",
+      "colorHex": "#8C5230",
+      "fabric": "Italian Calf Suede",
+      "formality": "Smart Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn"
+      ],
+      "imageUrl": "/src/assets/images/wardrobe_brown_leather_loafers_1795853439300.jpg",
+      "notes": "Goodyear welted leather sole.",
+      "inLaundry": false,
+      "wearCount": 9,
+      "createdAt": "2026-10-14T10:00:00.000Z"
+    },
+    {
+      "id": "foot-chalk-leather-sneakers",
+      "name": "Chalk Minimalist Leather Sneakers",
+      "category": "footwear",
+      "subCategory": "Sneakers",
+      "colorName": "Chalk White",
+      "colorHex": "#EFECE6",
+      "fabric": "Full-Grain Nappa Leather",
+      "formality": "Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter"
+      ],
+      "notes": "Low-profile cupsole.",
+      "inLaundry": false,
+      "wearCount": 15,
+      "createdAt": "2026-10-15T10:00:00.000Z"
+    },
+    {
+      "id": "foot-espresso-chelsea-boots",
+      "name": "Espresso Leather Chelsea Boots",
+      "category": "footwear",
+      "subCategory": "Boots",
+      "colorName": "Espresso Brown",
+      "colorHex": "#3D281E",
+      "fabric": "Burnished Box Calfskin",
+      "formality": "Business",
+      "seasons": [
+        "Autumn",
+        "Winter",
+        "Spring"
+      ],
+      "notes": "Storm-welted rubber grip sole for cool or rainy weather.",
+      "inLaundry": false,
+      "wearCount": 6,
+      "createdAt": "2026-10-16T10:00:00.000Z"
+    },
+    {
+      "id": "acc-steel-ivory-watch",
+      "name": "Brushed Steel Ivory-Dial Watch",
+      "category": "accessories",
+      "subCategory": "Watch",
+      "colorName": "Tan & Steel",
+      "colorHex": "#B68352",
+      "secondaryColor": "#C4C7CE",
+      "fabric": "316L Steel / Calfskin Strap",
+      "formality": "Smart Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter"
+      ],
+      "imageUrl": "/src/assets/images/wardrobe_minimal_steel_watch_1795853439935.jpg",
+      "notes": "38mm dress case, complements tan and cognac leather.",
+      "inLaundry": false,
+      "wearCount": 18,
+      "createdAt": "2026-10-17T10:00:00.000Z"
+    },
+    {
+      "id": "acc-cognac-braided-belt",
+      "name": "Cognac Full-Grain Leather Belt",
+      "category": "accessories",
+      "subCategory": "Belt",
+      "colorName": "Cognac Brown",
+      "colorHex": "#844D2B",
+      "fabric": "Vegetable-Tanned Leather",
+      "formality": "Smart Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter"
+      ],
+      "notes": "Brushed brass buckle.",
+      "inLaundry": false,
+      "wearCount": 12,
+      "createdAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": "acc-tortoise-sunglasses",
+      "name": "Tortoiseshell Acetate Sunglasses",
+      "category": "accessories",
+      "subCategory": "Sunglasses",
+      "colorName": "Warm Tortoise",
+      "colorHex": "#6E472B",
+      "fabric": "Mazzucchelli Cellulose Acetate",
+      "formality": "Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn"
+      ],
+      "notes": "Forest-tinted polarized lenses.",
+      "inLaundry": false,
+      "wearCount": 11,
+      "createdAt": "2026-10-19T10:00:00.000Z"
+    },
+    {
+      "id": "acc-olive-canvas-tote",
+      "name": "Olive Waxed Canvas Weekender Tote",
+      "category": "accessories",
+      "subCategory": "Bag",
+      "colorName": "Forest Olive",
+      "colorHex": "#485E42",
+      "fabric": "Waxed Cotton Canvas & Bridle Trim",
+      "formality": "Smart Casual",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter"
+      ],
+      "notes": "Fits 15-inch laptop and daily essentials.",
+      "inLaundry": false,
+      "wearCount": 7,
+      "createdAt": "2026-10-20T10:00:00.000Z"
+    }
+  ],
+  "lookbook": [],
+  "cachedBrief": null
+}

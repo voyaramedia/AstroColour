@@ -1,0 +1,6 @@
+{
+  "name": "AstroColour",
+  "description": "Align Your Style With The Stars. AI-powered daily horoscope colour guidance, digital wardrobe extraction, and owned-wardrobe outfit matching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
