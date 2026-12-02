@@ -16,9 +16,6 @@ interface ProfileViewProps {
   onToggleTheme: () => void;
   onOpenAuth: () => void;
   onSaveProfile: (profile: UserProfile) => Promise<void>;
-  onVerifyEmail: (code: string) => Promise<void>;
-  onToggle2FA: () => Promise<void>;
-  onChangePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -27,19 +24,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onToggleTheme,
   onOpenAuth,
   onSaveProfile,
-  onVerifyEmail,
-  onToggle2FA,
-  onChangePassword,
 }) => {
   const [form, setForm] = useState<UserProfile | null>(user?.profile ?? null);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
-  const [verifyCode, setVerifyCode] = useState('');
-  const [curPass, setCurPass] = useState('');
-  const [newPass, setNewPass] = useState('');
-  const [secMsg, setSecMsg] = useState<string | null>(null);
-  const [secErr, setSecErr] = useState<string | null>(null);
 
   React.useEffect(() => {
     if (user?.profile) setForm(user.profile);
@@ -50,14 +39,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="bg-white dark:bg-[#1A1815] border border-[#E6DFD3] dark:border-[#2C2721] rounded-lg p-12 text-center space-y-4">
         <h2 className="font-display text-3xl font-semibold">Your Style &amp; Horoscope Profile</h2>
         <p className="text-sm text-[#6B635B] dark:text-[#A89F91] max-w-md mx-auto">
-          Sign in or register to save your birth chart, zodiac sign, skin undertone, and preferred styling profile.
+          Sign in with Google to save your birth chart, zodiac sign, skin undertone, and preferred styling profile.
         </p>
         <button
           type="button"
           onClick={onOpenAuth}
           className="px-5 py-2.5 text-xs font-semibold bg-[#1C1917] dark:bg-[#C5A059] text-white dark:text-[#12100E] rounded-md"
         >
-          Sign In / Create Account
+          Sign In with Google
         </button>
       </div>
     );
@@ -307,7 +296,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </form>
 
-        {/* Security & Verification Column */}
+        {/* Account Security & Cloud Sync Summary */}
         <aside className="lg:col-span-4 space-y-6">
           <section className="bg-white dark:bg-[#1A1815] border border-[#E6DFD3] dark:border-[#2C2721] rounded-lg p-6 space-y-4">
             <div className="flex items-center gap-2">
@@ -315,120 +304,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <h2 className="font-display text-2xl font-semibold">Account Security</h2>
             </div>
 
-            {secMsg && (
-              <p className="p-2.5 text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 rounded">
-                {secMsg}
-              </p>
-            )}
-            {secErr && (
-              <p className="p-2.5 text-xs bg-red-50 text-red-700 rounded">{secErr}</p>
-            )}
+            <div className="text-xs space-y-3">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E6DFD3] dark:border-[#2C2721]">
+                <span className="text-[#6B635B] dark:text-[#A89F91]">Sign-In Provider</span>
+                <span className="font-medium">Google Account</span>
+              </div>
 
-            <div className="text-xs space-y-2 pb-3 border-b border-[#E6DFD3] dark:border-[#2C2721]">
-              <div className="flex items-center justify-between">
-                <span>Email Verification</span>
-                <span className="font-medium">
-                  {user.emailVerified ? 'Verified' : 'Pending'}
+              <div className="flex items-center justify-between pb-3 border-b border-[#E6DFD3] dark:border-[#2C2721]">
+                <span className="text-[#6B635B] dark:text-[#A89F91]">Email Verification</span>
+                <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                  {user.emailVerified ? 'Verified' : 'Unverified'}
                 </span>
               </div>
-              {!user.emailVerified && (
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    type="text"
-                    value={verifyCode}
-                    onChange={(e) => setVerifyCode(e.target.value)}
-                    placeholder="6-digit code (see Alerts)"
-                    className="flex-1 px-2.5 py-1.5 font-mono bg-[#FAF7F2] dark:bg-[#12100E] border border-[#E6DFD3] dark:border-[#2C2721] rounded"
-                  />
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setSecErr(null);
-                      try {
-                        await onVerifyEmail(verifyCode);
-                        setSecMsg('Email verified.');
-                      } catch (err) {
-                        setSecErr(err instanceof Error ? err.message : 'Verification failed.');
-                      }
-                    }}
-                    className="px-3 py-1.5 font-semibold bg-[#1C1917] dark:bg-[#C5A059] text-white dark:text-[#12100E] rounded"
-                  >
-                    Verify
-                  </button>
-                </div>
-              )}
-            </div>
 
-            <div className="flex items-center justify-between text-xs pb-3 border-b border-[#E6DFD3] dark:border-[#2C2721]">
-              <div>
-                <p className="font-medium">Two-Factor Authentication (2FA)</p>
-                <p className="text-[11px] text-[#6B635B] dark:text-[#A89F91]">
-                  Require 6-digit code on login
-                </p>
+              <div className="flex items-center justify-between pb-3 border-b border-[#E6DFD3] dark:border-[#2C2721]">
+                <span className="text-[#6B635B] dark:text-[#A89F91]">Account Tier</span>
+                <span className="font-medium uppercase">{user.membershipTier}</span>
               </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  setSecErr(null);
-                  setSecMsg(null);
-                  try {
-                    await onToggle2FA();
-                    setSecMsg(user.twoFactorEnabled ? '2FA disabled.' : '2FA enabled.');
-                  } catch (err) {
-                    setSecErr(err instanceof Error ? err.message : 'Unable to update 2FA.');
-                  }
-                }}
-                className={`px-3 py-1.5 rounded font-medium border ${
-                  user.twoFactorEnabled
-                    ? 'border-[#C5A059] text-[#9B6B1E] dark:text-[#C5A059]'
-                    : 'border-[#E6DFD3] dark:border-[#2C2721]'
-                }`}
-              >
-                {user.twoFactorEnabled ? 'Enabled' : 'Enable 2FA'}
-              </button>
-            </div>
 
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setSecErr(null);
-                setSecMsg(null);
-                try {
-                  await onChangePassword(curPass, newPass);
-                  setCurPass('');
-                  setNewPass('');
-                  setSecMsg('Password updated.');
-                } catch (err) {
-                  setSecErr(err instanceof Error ? err.message : 'Password change failed.');
-                }
-              }}
-              className="space-y-2.5 text-xs"
-            >
-              <p className="font-medium">Change Password</p>
-              <input
-                type="password"
-                required
-                placeholder="Current password"
-                value={curPass}
-                onChange={(e) => setCurPass(e.target.value)}
-                className="w-full px-3 py-2 bg-[#FAF7F2] dark:bg-[#12100E] border border-[#E6DFD3] dark:border-[#2C2721] rounded"
-              />
-              <input
-                type="password"
-                required
-                minLength={8}
-                placeholder="New password (8+ chars)"
-                value={newPass}
-                onChange={(e) => setNewPass(e.target.value)}
-                className="w-full px-3 py-2 bg-[#FAF7F2] dark:bg-[#12100E] border border-[#E6DFD3] dark:border-[#2C2721] rounded"
-              />
-              <button
-                type="submit"
-                className="w-full py-2 font-semibold bg-[#1C1917] dark:bg-[#C5A059] text-white dark:text-[#12100E] rounded"
-              >
-                Update Password
-              </button>
-            </form>
+              <p className="text-[11px] text-[#6B635B] dark:text-[#A89F91] leading-relaxed">
+                Your AstroColour wardrobe, birth profile, saved outfits, and wear calendar are persisted securely in Cloud Firestore under your Google account.
+              </p>
+            </div>
           </section>
         </aside>
       </div>

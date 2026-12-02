@@ -30,6 +30,7 @@ import { OCCASIONS, SEASONS, WEATHER_OPTIONS } from '../types.ts';
 import {
   addDaysToIsoDate,
   computeOutfitScores,
+  doesItemMatchColour,
   formatReadableDate,
   formatShortWeekdayDate,
 } from '../utils/colorMath.ts';
@@ -104,24 +105,79 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
     setSwapSlot(null);
   }, [brief?.generatedAt, brief?.tomorrowDate]);
 
-  const itemMap = useMemo(() => new Map(wardrobe.map((w) => [w.id, w])), [wardrobe]);
   const readyItems = useMemo(() => wardrobe.filter((w) => !w.inLaundry), [wardrobe]);
+  const itemMap = useMemo(() => new Map(readyItems.map((w) => [w.id, w])), [readyItems]);
+
+  const readyUppersCount = useMemo(
+    () => readyItems.filter((w) => w.category === 'upper').length,
+    [readyItems]
+  );
+  const readyLowersCount = useMemo(
+    () => readyItems.filter((w) => w.category === 'lower').length,
+    [readyItems]
+  );
+  const readyFootwearCount = useMemo(
+    () => readyItems.filter((w) => w.category === 'footwear').length,
+    [readyItems]
+  );
+  const readyAccessoriesCount = useMemo(
+    () => readyItems.filter((w) => w.category === 'accessories').length,
+    [readyItems]
+  );
 
   const resolveOutfit = (raw: RecommendedOutfit | undefined): RecommendedOutfit | null => {
     if (!raw || !brief) return null;
     const override = swaps[raw.id];
-    if (!override) return raw;
-    const merged: RecommendedOutfit = { ...raw, ...override };
+    const merged: RecommendedOutfit = override ? { ...raw, ...override } : raw;
+
     const upper = itemMap.get(merged.upperItemId);
-    const layer = merged.layerItemId ? itemMap.get(merged.layerItemId) : null;
     const lower = itemMap.get(merged.lowerItemId);
     const footwear = itemMap.get(merged.footwearItemId);
-    const accessories = merged.accessoryItemIds
+    if (
+      !upper ||
+      upper.category !== 'upper' ||
+      !lower ||
+      lower.category !== 'lower' ||
+      !footwear ||
+      footwear.category !== 'footwear'
+    ) {
+      return null;
+    }
+
+    const layerCandidate = merged.layerItemId ? itemMap.get(merged.layerItemId) : undefined;
+    const layer =
+      layerCandidate && layerCandidate.category === 'upper' && layerCandidate.id !== upper.id
+        ? layerCandidate
+        : null;
+
+    const validAccessoryIds = merged.accessoryItemIds.filter((id) => {
+      const acc = itemMap.get(id);
+      return Boolean(acc && acc.category === 'accessories');
+    });
+    const accessories = validAccessoryIds
       .map((id) => itemMap.get(id))
       .filter((x): x is WardrobeItem => Boolean(x));
 
+    const outfitItems = [upper, layer, lower, footwear, ...accessories].filter(
+      (x): x is WardrobeItem => Boolean(x)
+    );
+    const hasColourMatch = outfitItems.some(
+      (it) =>
+        doesItemMatchColour(it, brief.luckyColour.primaryColour) ||
+        doesItemMatchColour(it, brief.luckyColour.secondaryColour)
+    );
+    if (!hasColourMatch) {
+      return null;
+    }
+
+    if (!override && validAccessoryIds.length === merged.accessoryItemIds.length && layer?.id === (merged.layerItemId ?? null)) {
+      return merged;
+    }
+
     return {
       ...merged,
+      layerItemId: layer?.id ?? null,
+      accessoryItemIds: validAccessoryIds,
       scores: computeOutfitScores(
         { upper, layer, lower, footwear, accessories },
         brief.luckyColour,
@@ -131,8 +187,15 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
     };
   };
 
-  const activeOutfit = resolveOutfit(brief?.outfits?.[selectedIndex] ?? brief?.outfits?.[0]);
-  const compareOutfit = resolveOutfit(brief?.outfits?.[selectedIndex === 0 ? 1 : 0]);
+  const verifiedOutfits = useMemo(() => {
+    if (!brief?.outfits) return [];
+    return brief.outfits
+      .map((o) => resolveOutfit(o))
+      .filter((o): o is RecommendedOutfit => Boolean(o));
+  }, [brief, itemMap, swaps, occasion, weather, season]);
+
+  const activeOutfit = verifiedOutfits[selectedIndex] ?? verifiedOutfits[0] ?? null;
+  const compareOutfit = verifiedOutfits[selectedIndex === 0 ? 1 : 0] ?? null;
 
   const flashNotice = (msg: string) => {
     setActionError(null);
@@ -257,7 +320,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                   onClick={onOpenWardrobe}
                   className="px-4 py-2.5 text-xs font-medium border border-[#E6DFD3] dark:border-[#3A332B] text-[#1C1917] dark:text-[#F5F0E8] rounded-md"
                 >
-                  Explore Demo Closet
+                  Browse My Closet
                 </button>
               </>
             )}
@@ -312,24 +375,24 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
               >
                 View Outfit Suggestions
               </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  if (!isAuthenticated) {
-                    onOpenAuth();
-                    return;
-                  }
-                  if (activeOutfit) {
+              {activeOutfit && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!isAuthenticated) {
+                      onOpenAuth();
+                      return;
+                    }
                     await runAction(
                       () => onScheduleOutfit(activeOutfit, brief.tomorrowDate, 'planned'),
                       `Prepared outfit on calendar for ${brief.tomorrowDate}.`
                     );
-                  }
-                }}
-                className="px-3.5 py-2 text-xs font-medium border border-[#E6DFD3] dark:border-[#3A332B] text-[#1C1917] dark:text-[#F5F0E8] rounded-md hover:border-[#C5A059] whitespace-nowrap"
-              >
-                Prepare My Outfit
-              </button>
+                  }}
+                  className="px-3.5 py-2 text-xs font-medium border border-[#E6DFD3] dark:border-[#3A332B] text-[#1C1917] dark:text-[#F5F0E8] rounded-md hover:border-[#C5A059] whitespace-nowrap"
+                >
+                  Prepare My Outfit
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setShowTomorrowDetail((v) => !v)}
@@ -656,9 +719,11 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                     <p className="text-xs text-[#6B635B] dark:text-[#A89F91] leading-relaxed">
                       {brief.luckyColour.horoscopeSummary}
                     </p>
-                    <p className="text-xs text-[#6B635B] dark:text-[#A89F91]">
-                      Suggested accessories: {brief.luckyColour.recommendedAccessories.join(', ')}
-                    </p>
+                    {brief.luckyColour.recommendedAccessories.length > 0 && (
+                      <p className="text-xs text-[#6B635B] dark:text-[#A89F91]">
+                        Owned accessories to pair: {brief.luckyColour.recommendedAccessories.join(', ')}
+                      </p>
+                    )}
                   </div>
 
                   <p className="pt-3 border-t border-[#E6DFD3] dark:border-[#2C2721] text-[11px] text-[#78716C] dark:text-[#8C8478]">
@@ -779,7 +844,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                 Retry
               </button>
             </section>
-          ) : !brief || !activeOutfit ? (
+          ) : loading || !brief ? (
             <section className="bg-white dark:bg-[#1A1815] border border-[#E6DFD3] dark:border-[#2C2721] rounded-lg p-8 space-y-5">
               <div className="h-7 w-64 bg-[#F3EFE6] dark:bg-[#24201B] rounded animate-pulse" />
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -788,13 +853,83 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                 ))}
               </div>
             </section>
+          ) : !activeOutfit ? (
+            <section className="bg-white dark:bg-[#1A1815] border border-[#E6DFD3] dark:border-[#2C2721] rounded-lg p-8 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6DFD3] dark:border-[#2C2721] pb-5">
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-[#9B6B1E] dark:text-[#C5A059]">
+                    Uploaded Wardrobe Only · Colour Guidance Mode
+                  </p>
+                  <h2 className="font-display text-3xl font-semibold text-[#1C1917] dark:text-[#F5F0E8]">
+                    Lucky Colour Guidance Only ({brief.luckyColour.primaryColour.name})
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className="w-8 h-8 rounded-md border border-black/15"
+                    style={{ backgroundColor: brief.luckyColour.primaryColour.hex }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="w-8 h-8 rounded-md border border-black/15"
+                    style={{ backgroundColor: brief.luckyColour.secondaryColour.hex }}
+                    aria-hidden="true"
+                  />
+                </div>
+              </div>
+
+              <p className="text-sm text-[#575049] dark:text-[#C8BFB0] leading-relaxed">
+                {readyItems.length === 0
+                  ? `Your uploaded wardrobe currently has no ready garments. Outfit suggestions are strictly limited to clothes you upload, so only ${brief.date === todayIso ? "today's" : `${brief.date}'s`} lucky colour (${brief.luckyColour.primaryColour.name} with ${brief.luckyColour.secondaryColour.name}) is suggested.`
+                  : readyUppersCount === 0 || readyLowersCount === 0 || readyFootwearCount === 0
+                  ? `Your uploaded wardrobe needs at least one ready piece in Upper Wear (${readyUppersCount}), Lower Wear (${readyLowersCount}), and Footwear (${readyFootwearCount}) to build an outfit. Until then, only your lucky colour (${brief.luckyColour.primaryColour.name} / ${brief.luckyColour.secondaryColour.name}) is suggested.`
+                  : `None of the ready garments in your uploaded wardrobe match ${brief.date === todayIso ? "today's" : `${brief.date}'s`} lucky colours (${brief.luckyColour.primaryColour.name} or ${brief.luckyColour.secondaryColour.name}). Because recommendations only use uploaded wardrobe outfits, only the colour guidance is suggested.`}
+              </p>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                {[
+                  { label: 'Upper Wear', count: readyUppersCount },
+                  { label: 'Lower Wear', count: readyLowersCount },
+                  { label: 'Footwear', count: readyFootwearCount },
+                  { label: 'Accessories', count: readyAccessoriesCount },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="p-3 rounded-md bg-[#FAF7F2] dark:bg-[#12100E] border border-[#E6DFD3] dark:border-[#2C2721]"
+                  >
+                    <p className="text-[#6B635B] dark:text-[#A89F91]">{stat.label}</p>
+                    <p className="font-mono text-base font-semibold tabular-nums text-[#1C1917] dark:text-[#F5F0E8] mt-0.5">
+                      {stat.count} ready
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={onOpenUpload}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#1C1917] dark:bg-[#C5A059] text-[#FAF7F2] dark:text-[#12100E] rounded-md hover:opacity-90"
+                >
+                  <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Upload Wardrobe Photo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenWardrobe}
+                  className="px-4 py-2.5 text-xs font-medium border border-[#E6DFD3] dark:border-[#3A332B] text-[#1C1917] dark:text-[#F5F0E8] rounded-md hover:border-[#C5A059]"
+                >
+                  Open My Wardrobe
+                </button>
+              </div>
+            </section>
           ) : (
             <section className="bg-white dark:bg-[#1A1815] border border-[#E6DFD3] dark:border-[#2C2721] rounded-lg p-6 space-y-6">
               {/* Top Outfit Title & Alternative Switcher */}
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E6DFD3] dark:border-[#2C2721] pb-5">
                 <div className="space-y-1">
                   <p className="text-xs text-[#6B635B] dark:text-[#A89F91] tabular-nums">
-                    Owned Wardrobe Only · {readyItems.length} Active Items · {occasion} · {brief.date}
+                    Uploaded Wardrobe Only · {readyItems.length} Active Items · {occasion} · {brief.date}
                   </p>
                   <h2 className="font-display text-3xl font-semibold text-[#1C1917] dark:text-[#F5F0E8]">
                     {selectedIndex === 0 ? 'Best Match: ' : `Alternative #${selectedIndex + 1}: `}
@@ -804,7 +939,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <div className="flex items-center gap-1 p-1 bg-[#F3EFE6] dark:bg-[#24201B] rounded-md">
-                    {brief.outfits.map((o, idx) => (
+                    {verifiedOutfits.map((o, idx) => (
                       <button
                         key={o.id}
                         type="button"
@@ -824,7 +959,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                     ))}
                   </div>
 
-                  {brief.outfits.length >= 2 && (
+                  {verifiedOutfits.length >= 2 && (
                     <button
                       type="button"
                       onClick={() => setCompareMode((v) => !v)}

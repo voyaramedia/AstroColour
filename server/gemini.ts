@@ -17,7 +17,12 @@ import type {
   WeatherCondition,
 } from '../src/types.ts';
 import { SUBCATEGORIES_BY_CATEGORY } from '../src/types.ts';
-import { addDaysToIsoDate, computeOutfitScores } from '../src/utils/colorMath.ts';
+import {
+  addDaysToIsoDate,
+  computeOutfitScores,
+  doesItemMatchColour,
+  wardrobeHasColourMatch,
+} from '../src/utils/colorMath.ts';
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -92,13 +97,13 @@ export function formatGeminiError(err: unknown): { status: number; message: stri
 
   if (lower.includes('api_key_invalid') || lower.includes('permission_denied') || lower.includes('not configured')) {
     return {
-      status: 403,
+      status: 500,
       message: 'AI service key error. Please verify GEMINI_API_KEY in the Settings > Secrets panel.',
     };
   }
   if (code === 503 || lower.includes('unavailable') || lower.includes('high demand') || lower.includes('overloaded')) {
     return {
-      status: 503,
+      status: 429,
       message:
         'The AI styling engine is temporarily experiencing high demand. Please wait a few seconds and try again.',
     };
@@ -112,7 +117,7 @@ export function formatGeminiError(err: unknown): { status: number; message: stri
   }
   if (code === 404 || lower.includes('not_found')) {
     return {
-      status: 502,
+      status: 500,
       message: 'The AI model is temporarily unavailable. Please try again shortly.',
     };
   }
@@ -152,8 +157,19 @@ async function generateWithModelFallback<T>(callWithModel: (model: string) => Pr
 }
 
 function normalizeHex(hex: string, fallback = '#52734D'): string {
-  const clean = (hex || '').trim();
-  return /^#[0-9A-Fa-f]{6}$/.test(clean) ? clean.toUpperCase() : fallback;
+  const clean = (hex || '').trim().replace(/^#/, '');
+  if (/^[0-9A-Fa-f]{6}$/.test(clean)) {
+    return `#${clean.toUpperCase()}`;
+  }
+  if (/^[0-9A-Fa-f]{3}$/.test(clean)) {
+    const expanded = clean
+      .split('')
+      .map((c) => c + c)
+      .join('')
+      .toUpperCase();
+    return `#${expanded}`;
+  }
+  return fallback;
 }
 
 function parseModelJson<T>(rawText: string): T {
@@ -162,6 +178,31 @@ function parseModelJson<T>(rawText: string): T {
     cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
   }
   return JSON.parse(cleaned) as T;
+}
+
+function filterOwnedAccessorySuggestions(
+  rawSuggestions: string[] | undefined,
+  ownedAccessories: WardrobeItem[],
+  luckyColour: Pick<DailyLuckyColour, 'primaryColour' | 'secondaryColour'>
+): string[] {
+  if (ownedAccessories.length === 0) return [];
+  const matching = ownedAccessories.filter(
+    (acc) =>
+      doesItemMatchColour(acc, luckyColour.primaryColour) ||
+      doesItemMatchColour(acc, luckyColour.secondaryColour)
+  );
+  if (matching.length > 0) {
+    return matching.slice(0, 3).map((a) => a.name);
+  }
+  const normalizedSuggestions = (rawSuggestions || []).map((s) => s.toLowerCase());
+  const byHint = ownedAccessories.filter((acc) =>
+    normalizedSuggestions.some(
+      (hint) =>
+        hint.includes(acc.subCategory.toLowerCase()) ||
+        acc.name.toLowerCase().includes(hint)
+    )
+  );
+  return byHint.slice(0, 3).map((a) => a.name);
 }
 
 function buildLuckyColourObject(
@@ -182,7 +223,8 @@ function buildLuckyColourObject(
     confidenceScore: number;
   },
   date: string,
-  profile: UserProfile
+  profile: UserProfile,
+  ownedAccessories: WardrobeItem[] = []
 ): DailyLuckyColour {
   const primaryHex = normalizeHex(raw.primaryHex, '#52734D');
   const secondaryHex = normalizeHex(raw.secondaryHex, '#D8C7A5');
@@ -198,12 +240,15 @@ function buildLuckyColourObject(
   const confidenceLabel: DailyLuckyColour['confidenceLabel'] =
     confScore >= 88 ? 'High Alignment' : confScore >= 80 ? 'Strong Alignment' : 'Moderate Alignment';
 
+  const primaryColour = { name: raw.primaryName, hex: primaryHex };
+  const secondaryColour = { name: raw.secondaryName, hex: secondaryHex };
+
   return {
     date,
     zodiacSign: profile.zodiacSign,
     astrologySystem: profile.astrologySystem,
-    primaryColour: { name: raw.primaryName, hex: primaryHex },
-    secondaryColour: { name: raw.secondaryName, hex: secondaryHex },
+    primaryColour,
+    secondaryColour,
     avoidColour: {
       name: raw.avoidName,
       hex: avoidHex,
@@ -212,13 +257,161 @@ function buildLuckyColourObject(
     neutralSupporting: neutrals,
     suggestedPalette: [primaryHex, secondaryHex, ...neutrals.map((n) => n.hex)].slice(0, 4),
     recommendedFor: (raw.recommendedFor || ['Confidence', 'Focus', 'Positive energy']).slice(0, 4),
-    recommendedAccessories: (raw.recommendedAccessories || ['Warm leather watch', 'Minimal belt']).slice(0, 3),
+    recommendedAccessories: filterOwnedAccessorySuggestions(
+      raw.recommendedAccessories,
+      ownedAccessories,
+      { primaryColour, secondaryColour }
+    ),
     planetaryInfluence: raw.planetaryInfluence,
     horoscopeSummary: raw.horoscopeSummary,
     explanation: raw.explanation,
     confidenceScore: confScore,
     confidenceLabel,
   };
+}
+
+export interface RawOutfitSuggestion {
+  title: string;
+  upperItemId: string;
+  layerItemId: string;
+  lowerItemId: string;
+  footwearItemId: string;
+  accessoryItemIds: string[];
+  reasons: string[];
+  colourHarmonyNote: string;
+  stylingNote: string;
+}
+
+export function verifyOutfitsFromUploadedWardrobe(
+  rawOutfits: RawOutfitSuggestion[] | undefined,
+  wardrobe: WardrobeItem[],
+  luckyColour: DailyLuckyColour,
+  context: {
+    occasion: OccasionType;
+    weather: WeatherCondition;
+    season: SeasonType;
+  },
+  scoringWeights: ScoringWeights,
+  maxOutfits: number
+): RecommendedOutfit[] {
+  const availableItems = wardrobe.filter((item) => !item.inLaundry);
+  const uppers = availableItems.filter((i) => i.category === 'upper');
+  const lowers = availableItems.filter((i) => i.category === 'lower');
+  const footwear = availableItems.filter((i) => i.category === 'footwear');
+
+  if (uppers.length === 0 || lowers.length === 0 || footwear.length === 0) {
+    return [];
+  }
+
+  if (!wardrobeHasColourMatch(availableItems, luckyColour)) {
+    return [];
+  }
+
+  const itemById = new Map(availableItems.map((i) => [i.id, i]));
+  const seenCombos = new Set<string>();
+  const verifiedOutfits: RecommendedOutfit[] = [];
+
+  for (const raw of rawOutfits || []) {
+    if (verifiedOutfits.length >= maxOutfits) break;
+
+    const upperItem = itemById.get(raw.upperItemId);
+    const lowerItem = itemById.get(raw.lowerItemId);
+    const footwearItem = itemById.get(raw.footwearItemId);
+
+    // Never substitute or hallucinate garments outside the user's uploaded ready wardrobe
+    if (
+      !upperItem ||
+      upperItem.category !== 'upper' ||
+      !lowerItem ||
+      lowerItem.category !== 'lower' ||
+      !footwearItem ||
+      footwearItem.category !== 'footwear'
+    ) {
+      continue;
+    }
+
+    const layerCandidate = raw.layerItemId ? itemById.get(raw.layerItemId) : undefined;
+    const layerItem =
+      layerCandidate && layerCandidate.category === 'upper' && layerCandidate.id !== upperItem.id
+        ? layerCandidate
+        : null;
+
+    const validAccIds = Array.from(
+      new Set(
+        (raw.accessoryItemIds || [])
+          .map((id) => itemById.get(id))
+          .filter((it): it is WardrobeItem => Boolean(it && it.category === 'accessories'))
+          .map((it) => it.id)
+      )
+    ).slice(0, 3);
+
+    const accItems = validAccIds
+      .map((id) => itemById.get(id))
+      .filter((it): it is WardrobeItem => Boolean(it));
+
+    const outfitItems = [upperItem, layerItem, lowerItem, footwearItem, ...accItems].filter(
+      (it): it is WardrobeItem => Boolean(it)
+    );
+
+    // Ensure this outfit actually includes at least one uploaded garment matching today's colour
+    const matchesLuckyColour = outfitItems.some(
+      (it) =>
+        doesItemMatchColour(it, luckyColour.primaryColour) ||
+        doesItemMatchColour(it, luckyColour.secondaryColour)
+    );
+    if (!matchesLuckyColour) {
+      continue;
+    }
+
+    const comboKey = `${upperItem.id}|${layerItem?.id ?? ''}|${lowerItem.id}|${footwearItem.id}`;
+    if (seenCombos.has(comboKey)) {
+      continue;
+    }
+    seenCombos.add(comboKey);
+
+    const scores = computeOutfitScores(
+      {
+        upper: upperItem,
+        layer: layerItem,
+        lower: lowerItem,
+        footwear: footwearItem,
+        accessories: accItems,
+      },
+      luckyColour,
+      context,
+      scoringWeights
+    );
+
+    const idx = verifiedOutfits.length;
+    const safeReasons =
+      Array.isArray(raw.reasons) && raw.reasons.length > 0
+        ? raw.reasons.slice(0, 4)
+        : [
+            `Pairs your uploaded ${upperItem.name} with ${lowerItem.name} for ${context.occasion}.`,
+            `Aligned with today's ${luckyColour.primaryColour.name} palette.`,
+          ];
+
+    verifiedOutfits.push({
+      id: `outfit-${idx + 1}`,
+      title: raw.title || `Curated Look 0${idx + 1}`,
+      upperItemId: upperItem.id,
+      layerItemId: layerItem?.id ?? null,
+      lowerItemId: lowerItem.id,
+      footwearItemId: footwearItem.id,
+      accessoryItemIds: validAccIds,
+      scores,
+      reasons: safeReasons,
+      stylingNote:
+        raw.stylingNote ||
+        `Styled exclusively from your uploaded wardrobe using ${upperItem.name} and ${footwearItem.name}.`,
+      colourHarmonyNote:
+        raw.colourHarmonyNote ||
+        `${upperItem.colorName} and ${lowerItem.colorName} complement today's ${luckyColour.primaryColour.name} guidance.`,
+    });
+  }
+
+  verifiedOutfits.sort((a, b) => b.scores.overall - a.scores.overall);
+  return verifiedOutfits;
 }
 
 export async function generateDailyAndTomorrowBrief(
@@ -242,13 +435,8 @@ export async function generateDailyAndTomorrowBrief(
   const footwear = availableItems.filter((i) => i.category === 'footwear');
   const accessories = availableItems.filter((i) => i.category === 'accessories');
 
-  if (uppers.length === 0 || lowers.length === 0 || footwear.length === 0) {
-    throw new Error(
-      `Your active wardrobe needs at least one ready piece in Upper Wear (${uppers.length}), Lower Wear (${lowers.length}), and Footwear (${footwear.length}) to build outfits.`
-    );
-  }
-
-  const desiredCount = Math.max(3, Math.min(5, params.maxOutfits ?? 4));
+  const canBuildOutfit = uppers.length > 0 && lowers.length > 0 && footwear.length > 0;
+  const desiredCount = Math.max(1, Math.min(5, params.maxOutfits ?? 4));
   const compactInventory = availableItems.map((item) => ({
     id: item.id,
     name: item.name,
@@ -263,6 +451,31 @@ export async function generateDailyAndTomorrowBrief(
     occasions: item.occasions,
     seasons: item.seasons,
   }));
+
+  const task2Instructions = canBuildOutfit
+    ? `TASK 2: Recommend up to ${desiredCount} distinct outfits for TODAY (${params.date}) tailored for:
+- Occasion: ${params.occasion}
+- Weather: ${params.weather}
+- Season: ${params.season}
+
+STRICT UPLOADED-WARDROBE & COLOUR-MATCH LOCK:
+1. Determine "todayColour" and "tomorrowColour" purely from the user's astrology profile and dates — NEVER alter the astrological lucky colour to fit the wardrobe.
+2. You MUST ONLY choose item IDs verbatim from this exact uploaded user wardrobe array. NEVER invent, substitute, or suggest any garment or accessory not listed below:
+${JSON.stringify(compactInventory)}
+3. Every suggested outfit MUST contain at least one uploaded garment matching today's "todayColour" (primaryName/primaryHex or secondaryName/secondaryHex).
+4. If NO uploaded garments in the wardrobe match today's lucky colour palette, or no suitable upper + lower + footwear outfit is available in the uploaded wardrobe, you MUST return "outfits": [] so ONLY today's colour guidance is given.
+
+For each outfit (when matching items exist):
+- title (short editorial look name)
+- upperItemId (must have category === "upper")
+- layerItemId (optional upper Blazer/Jacket/Sweater/Hoodie distinct from upperItemId, or "")
+- lowerItemId (must have category === "lower")
+- footwearItemId (must have category === "footwear")
+- accessoryItemIds (0 to 3 IDs with category === "accessories" from the wardrobe, or [])
+- reasons (3 short bullet strings explaining why it matches today's horoscope & occasion)
+- colourHarmonyNote & stylingNote referencing exact item names.`
+    : `TASK 2: The user's uploaded ready wardrobe does not currently have at least one Upper Wear, Lower Wear, and Footwear item.
+STRICT RULE: You MUST return "outfits": [] (empty array). Do NOT invent or suggest any outfits or garments; provide ONLY "todayColour" and "tomorrowColour" guidance.`;
 
   const prompt = `You are AstroColour, a luxury fashion stylist and astrological colour advisor (${params.tone || 'Editorial Luxury'}).
 
@@ -281,27 +494,10 @@ For each day include:
 - avoidName, avoidHex, avoidReason (colour to minimize today)
 - neutralSupporting (2-3 neutral shades with name & hex)
 - recommendedFor (3-4 short tags like "Confidence", "Career", "Clarity")
-- recommendedAccessories (2-3 accessory style ideas)
+- recommendedAccessories (${accessories.length > 0 ? 'names from owned accessories if relevant, otherwise []' : '[] — return empty array because no accessories are uploaded'})
 - planetaryInfluence, horoscopeSummary, explanation (presented as lifestyle & entertainment guidance, not guaranteed prediction), confidenceScore (75-96).
 
-TASK 2: Recommend ${desiredCount} distinct outfits for TODAY (${params.date}) tailored for:
-- Occasion: ${params.occasion}
-- Weather: ${params.weather}
-- Season: ${params.season}
-
-STRICT OWNED-WARDROBE LOCK:
-You MUST ONLY choose item IDs from this exact user wardrobe array. NEVER invent garments the user does not own:
-${JSON.stringify(compactInventory)}
-
-For each outfit:
-- title (short editorial look name)
-- upperItemId (must have category === "upper")
-- layerItemId (optional upper Blazer/Jacket/Sweater/Hoodie distinct from upperItemId, or "")
-- lowerItemId (must have category === "lower")
-- footwearItemId (must have category === "footwear")
-- accessoryItemIds (1 to 3 IDs with category === "accessories")
-- reasons (3 short bullet strings explaining why it matches today's horoscope & occasion)
-- colourHarmonyNote & stylingNote referencing exact item names.`;
+${task2Instructions}`;
 
   const luckyColourSchema = {
     type: Type.OBJECT,
@@ -355,7 +551,7 @@ For each outfit:
       contents: prompt,
       config: {
         systemInstruction:
-          'Output valid JSON strictly matching the schema. Only select garment IDs verbatim from the provided wardrobe inventory.',
+          'Output valid JSON strictly matching the schema. Only select garment IDs verbatim from the provided uploaded wardrobe inventory, and return outfits: [] whenever no uploaded garments match todayColour.',
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -405,103 +601,25 @@ For each outfit:
   const parsed = parseModelJson<{
     todayColour: Parameters<typeof buildLuckyColourObject>[0];
     tomorrowColour: Parameters<typeof buildLuckyColourObject>[0];
-    outfits: {
-      title: string;
-      upperItemId: string;
-      layerItemId: string;
-      lowerItemId: string;
-      footwearItemId: string;
-      accessoryItemIds: string[];
-      reasons: string[];
-      colourHarmonyNote: string;
-      stylingNote: string;
-    }[];
+    outfits: RawOutfitSuggestion[];
   }>(rawText);
 
-  const luckyColour = buildLuckyColourObject(parsed.todayColour, params.date, profile);
-  const tomorrowColour = buildLuckyColourObject(parsed.tomorrowColour, tomorrowDate, profile);
+  const luckyColour = buildLuckyColourObject(parsed.todayColour, params.date, profile, accessories);
+  const tomorrowColour = buildLuckyColourObject(
+    parsed.tomorrowColour,
+    tomorrowDate,
+    profile,
+    accessories
+  );
 
-  // Strict server-side inventory verification pass
-  const itemById = new Map(availableItems.map((i) => [i.id, i]));
-  const verifiedOutfits: RecommendedOutfit[] = (parsed.outfits || [])
-    .slice(0, desiredCount)
-    .map((raw, idx) => {
-      const uCand = itemById.get(raw.upperItemId);
-      const upperItem =
-        uCand && uCand.category === 'upper' ? uCand : uppers[idx % uppers.length];
-
-      const lCand = raw.layerItemId ? itemById.get(raw.layerItemId) : undefined;
-      const layerItem =
-        lCand && lCand.category === 'upper' && lCand.id !== upperItem.id ? lCand : null;
-
-      const lowCand = itemById.get(raw.lowerItemId);
-      const lowerItem =
-        lowCand && lowCand.category === 'lower' ? lowCand : lowers[idx % lowers.length];
-
-      const footCand = itemById.get(raw.footwearItemId);
-      const footwearItem =
-        footCand && footCand.category === 'footwear'
-          ? footCand
-          : footwear[idx % footwear.length];
-
-      const validAccIds = Array.from(
-        new Set(
-          (raw.accessoryItemIds || [])
-            .map((id) => itemById.get(id))
-            .filter((it): it is WardrobeItem => Boolean(it && it.category === 'accessories'))
-            .map((it) => it.id)
-        )
-      ).slice(0, 3);
-
-      if (validAccIds.length === 0 && accessories.length > 0) {
-        validAccIds.push(accessories[idx % accessories.length].id);
-      }
-
-      const accItems = validAccIds
-        .map((id) => itemById.get(id))
-        .filter((it): it is WardrobeItem => Boolean(it));
-
-      const scores = computeOutfitScores(
-        {
-          upper: upperItem,
-          layer: layerItem,
-          lower: lowerItem,
-          footwear: footwearItem,
-          accessories: accItems,
-        },
-        luckyColour,
-        { occasion: params.occasion, weather: params.weather, season: params.season },
-        scoringWeights
-      );
-
-      const safeReasons =
-        Array.isArray(raw.reasons) && raw.reasons.length > 0
-          ? raw.reasons.slice(0, 4)
-          : [
-              `Pairs your owned ${upperItem.name} with ${lowerItem.name} for ${params.occasion}.`,
-              `Complements today's ${luckyColour.primaryColour.name} palette.`,
-            ];
-
-      return {
-        id: `outfit-${idx + 1}`,
-        title: raw.title || `Curated Look 0${idx + 1}`,
-        upperItemId: upperItem.id,
-        layerItemId: layerItem?.id ?? null,
-        lowerItemId: lowerItem.id,
-        footwearItemId: footwearItem.id,
-        accessoryItemIds: validAccIds,
-        scores,
-        reasons: safeReasons,
-        stylingNote:
-          raw.stylingNote ||
-          `Styled exclusively from your wardrobe using ${upperItem.name} and ${footwearItem.name}.`,
-        colourHarmonyNote:
-          raw.colourHarmonyNote ||
-          `${upperItem.colorName} and ${lowerItem.colorName} balance today's ${luckyColour.primaryColour.name} energy.`,
-      };
-    });
-
-  verifiedOutfits.sort((a, b) => b.scores.overall - a.scores.overall);
+  const verifiedOutfits = verifyOutfitsFromUploadedWardrobe(
+    parsed.outfits,
+    availableItems,
+    luckyColour,
+    { occasion: params.occasion, weather: params.weather, season: params.season },
+    scoringWeights,
+    desiredCount
+  );
 
   return {
     date: params.date,

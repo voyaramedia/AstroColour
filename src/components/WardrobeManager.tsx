@@ -11,6 +11,7 @@ import type {
 import { CATEGORY_LABELS, SEASONS, SUBCATEGORIES_BY_CATEGORY } from '../types.ts';
 import { expectJson } from '../utils/api.ts';
 import { GarmentMedia } from './GarmentMedia.tsx';
+import { auth } from '../firebase.ts';
 
 interface WardrobeManagerProps {
   wardrobe: WardrobeItem[];
@@ -139,13 +140,14 @@ export const WardrobeManager: React.FC<WardrobeManagerProps> = ({
     setSearchingAi(true);
     setWardrobeError(null);
     try {
+      const freshToken = (await auth.currentUser?.getIdToken()) ?? authToken;
       const res = await fetch('/api/wardrobe/ai-search', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          ...(freshToken ? { 'X-Firebase-Auth': freshToken } : {}),
         },
-        body: JSON.stringify({ query: searchQuery.trim() }),
+        body: JSON.stringify({ query: searchQuery.trim(), wardrobe }),
       });
       const data = await expectJson<{ matchedIds?: string[]; summary?: string }>(
         res,
@@ -344,7 +346,22 @@ export const WardrobeManager: React.FC<WardrobeManagerProps> = ({
       )}
 
       {/* Wardrobe Cards */}
-      {filteredItems.length === 0 ? (
+      {wardrobe.length === 0 ? (
+        <div className="bg-white dark:bg-[#1A1815] border border-[#E6DFD3] dark:border-[#2C2721] rounded-lg p-12 text-center space-y-4">
+          <h2 className="font-display text-2xl font-semibold">Your digital wardrobe is empty</h2>
+          <p className="text-xs text-[#6B635B] dark:text-[#A89F91] max-w-md mx-auto leading-relaxed">
+            Upload a closet or garment photo or add items manually. Outfit recommendations strictly use only the clothes you upload here.
+          </p>
+          <button
+            type="button"
+            onClick={isAuthenticated ? onOpenUpload : onOpenAuth}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#1C1917] dark:bg-[#C5A059] text-[#FAF7F2] dark:text-[#12100E] rounded-md hover:opacity-90"
+          >
+            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Upload / Add Your First Garment</span>
+          </button>
+        </div>
+      ) : filteredItems.length === 0 ? (
         <div className="bg-white dark:bg-[#1A1815] border border-[#E6DFD3] dark:border-[#2C2721] rounded-lg p-12 text-center space-y-3">
           <h2 className="font-display text-2xl font-semibold">No items match these filters</h2>
           <p className="text-xs text-[#6B635B] dark:text-[#A89F91]">

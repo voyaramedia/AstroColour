@@ -8,22 +8,24 @@ import type {
   PublicUser,
   ScoringWeights,
 } from '../types.ts';
-import { expectJson } from '../utils/api.ts';
+import type { SystemSettings } from '../utils/starterData.ts';
+import {
+  broadcastNotificationInFirestore,
+  deleteUserAdminInFirestore,
+  fetchAdminOverviewFromFirestore,
+  savePlanInFirestore,
+  saveScoringWeightsInFirestore,
+  saveSettingsInFirestore,
+  updateUserAdminInFirestore,
+} from '../services/firestoreService.ts';
 
 interface AdminDashboardProps {
-  authToken: string;
+  currentUserId: string;
   onPlansUpdated: () => void;
 }
 
-interface SystemSettings {
-  defaultReminderTime: string;
-  horoscopeTone: 'Balanced & Grounded' | 'Editorial Luxury' | 'Traditional Jyotish';
-  siteAnnouncement: string;
-  enableShoppingSuggestions: boolean;
-}
-
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
-  authToken,
+  currentUserId,
   onPlansUpdated,
 }) => {
   const [tab, setTab] = useState<'analytics' | 'memberships' | 'users' | 'ai'>('analytics');
@@ -40,17 +42,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const loadOverview = async () => {
     try {
-      const res = await fetch('/api/admin/overview', {
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
-      const data = await expectJson<{
-        analytics: AdminAnalytics;
-        users: PublicUser[];
-        plans: MembershipPlan[];
-        payments: PaymentRecord[];
-        scoringWeights: ScoringWeights;
-        settings: SystemSettings;
-      }>(res, 'Failed to load Master Owner overview.');
+      const data = await fetchAdminOverviewFromFirestore();
       setAnalytics(data.analytics);
       setUsers(data.users);
       setPlans(data.plans);
@@ -63,9 +55,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   useEffect(() => {
-    loadOverview();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authToken]);
+    void loadOverview();
+  }, [currentUserId]);
 
   const flash = (msg: string) => {
     setNotice(msg);
@@ -75,15 +66,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleSavePlan = async (plan: MembershipPlan) => {
     try {
-      const res = await fetch(`/api/admin/plans/${plan.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify(plan),
-      });
-      await expectJson(res, 'Failed to save plan changes.');
+      await savePlanInFirestore(plan);
       flash(`Updated ${plan.name} membership plan.`);
       onPlansUpdated();
     } catch (err) {
@@ -95,17 +78,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     userId: string,
     patch: { suspended?: boolean; membershipTier?: MembershipTierId }
   ) => {
+    if (userId === currentUserId && patch.suspended === true) {
+      setError('Master Owner cannot suspend their own account.');
+      return;
+    }
     try {
-      const res = await fetch(`/api/admin/users/${userId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify(patch),
-      });
-      const updated = await expectJson<PublicUser>(res, 'Failed to update user.');
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      await updateUserAdminInFirestore(userId, patch);
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === userId
+            ? {
+                ...u,
+                ...(typeof patch.suspended === 'boolean' ? { suspended: patch.suspended } : {}),
+                ...(patch.membershipTier ? { membershipTier: patch.membershipTier } : {}),
+              }
+            : u
+        )
+      );
       flash('User updated.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update user.');
@@ -113,12 +102,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const handleDeleteUser = async (userId: string) => {
+    if (userId === currentUserId) {
+      setError('Master Owner cannot delete their own account.');
+      return;
+    }
     try {
-      const res = await fetch(`/api/admin/users/${userId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
-      await expectJson(res, 'Failed to delete user.');
+      await deleteUserAdminInFirestore(userId);
       setUsers((prev) => prev.filter((u) => u.id !== userId));
       flash('User account deleted.');
     } catch (err) {
@@ -130,16 +119,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     e.preventDefault();
     if (!weights) return;
     try {
-      const res = await fetch('/api/admin/scoring-weights', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify(weights),
-      });
-      await expectJson(res, 'Could not update scoring weights.');
+      await saveScoringWeightsInFirestore(weights);
       flash('Outfit scoring weights saved.');
+      onPlansUpdated();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not update scoring weights.');
     }
@@ -149,16 +131,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     e.preventDefault();
     if (!settings) return;
     try {
-      const res = await fetch('/api/admin/settings', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify(settings),
-      });
-      await expectJson(res, 'Failed to update system settings.');
+      await saveSettingsInFirestore(settings);
       flash('System settings updated.');
+      onPlansUpdated();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update system settings.');
     }
@@ -167,21 +142,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/admin/broadcast-notification', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify({ title: broadcastTitle, message: broadcastMsg }),
-      });
-      const data = await expectJson<{ sentCount: number }>(
-        res,
-        'Failed to broadcast notification.'
+      const sentCount = await broadcastNotificationInFirestore(
+        users.map((u) => u.id),
+        broadcastTitle,
+        broadcastMsg
       );
       setBroadcastTitle('');
       setBroadcastMsg('');
-      flash(`Notification sent to ${data.sentCount} user(s).`);
+      flash(`Notification sent to ${sentCount} user(s).`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to broadcast notification.');
     }

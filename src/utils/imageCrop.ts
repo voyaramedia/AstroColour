@@ -38,7 +38,14 @@ export async function cropImageByNormalizedBox(
           return;
         }
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
+        let dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        if (dataUrl.length > 180000) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.55);
+        }
+        if (dataUrl.length > 180000) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.38);
+        }
+        resolve(dataUrl.length <= 195000 ? dataUrl : '');
       } catch {
         resolve('');
       }

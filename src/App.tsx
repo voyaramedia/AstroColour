@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth';
 import type {
   AppNotification,
   CalendarEntry,
@@ -11,11 +12,45 @@ import type {
   PublicUser,
   RecommendedOutfit,
   SavedOutfit,
+  ScoringWeights,
   SeasonType,
   UserProfile,
   WardrobeItem,
   WeatherCondition,
 } from './types.ts';
+import { auth } from './firebase.ts';
+import {
+  addWardrobeBatchToFirestore,
+  addWardrobeItemToFirestore,
+  checkoutMembershipInFirestore,
+  createCalendarEntryInFirestore,
+  createNotificationInFirestore,
+  deleteCalendarEntryFromFirestore,
+  deleteNotificationFromFirestore,
+  deleteSavedOutfitFromFirestore,
+  deleteWardrobeItemFromFirestore,
+  ensureUserProvisioned,
+  fetchCachedDailyBrief,
+  fetchGlobalConfig,
+  incrementUserAiUsage,
+  markAllNotificationsReadInFirestore,
+  markCalendarEntryWornInFirestore,
+  markNotificationReadInFirestore,
+  saveDailyBriefCache,
+  saveOutfitToFirestore,
+  subscribeUserWorkspace,
+  toggleSavedOutfitFavouriteInFirestore,
+  updateNotificationPrefsInFirestore,
+  updateUserProfileInFirestore,
+  updateWardrobeItemInFirestore,
+} from './services/firestoreService.ts';
+import {
+  DEFAULT_NOTIFICATION_PREFS,
+  DEFAULT_PLANS,
+  DEFAULT_SETTINGS,
+  DEFAULT_WEIGHTS,
+  type SystemSettings,
+} from './utils/starterData.ts';
 import { Header, type ActiveTab } from './components/Header.tsx';
 import { DailyDashboard } from './components/DailyDashboard.tsx';
 import { WardrobeManager } from './components/WardrobeManager.tsx';
@@ -26,31 +61,28 @@ import { MembershipView } from './components/MembershipView.tsx';
 import { ProfileView } from './components/ProfileView.tsx';
 import { AdminDashboard } from './components/AdminDashboard.tsx';
 import { AuthModal } from './components/AuthModal.tsx';
-import { expectJson, readJsonSafe } from './utils/api.ts';
-
-const DEFAULT_NOTIFICATION_PREFS: NotificationPreferences = {
-  reminderTime: '20:00',
-  inAppEnabled: true,
-  emailEnabled: true,
-  pushEnabled: false,
-  whatsappEnabled: false,
-};
+import { expectJson } from './utils/api.ts';
+import { doesItemMatchColour, wardrobeHasColourMatch } from './utils/colorMath.ts';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('daily');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
-  // Session token kept strictly in JS/React memory (never localStorage)
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [user, setUser] = useState<PublicUser | null>(null);
-  const [masterOwnerEmail, setMasterOwnerEmail] = useState('voyaramedia@gmail.com');
-  const [masterOwnerClaimed, setMasterOwnerClaimed] = useState(false);
+  const [suspendedMessage, setSuspendedMessage] = useState<string | null>(null);
 
   const [wardrobe, setWardrobe] = useState<WardrobeItem[]>([]);
+  const [wardrobeLoaded, setWardrobeLoaded] = useState(false);
   const [savedOutfits, setSavedOutfits] = useState<SavedOutfit[]>([]);
   const [calendar, setCalendar] = useState<CalendarEntry[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [plans, setPlans] = useState<MembershipPlan[]>([]);
+
+  const [plans, setPlans] = useState<MembershipPlan[]>(DEFAULT_PLANS);
+  const [scoringWeights, setScoringWeights] = useState<ScoringWeights>(DEFAULT_WEIGHTS);
+  const [settings, setSettings] = useState<SystemSettings>(DEFAULT_SETTINGS);
   const [brief, setBrief] = useState<DailyBriefResponse | null>(null);
 
   const [todayIso] = useState<string>(() => new Date().toISOString().slice(0, 10));
@@ -67,8 +99,15 @@ export default function App() {
   const [loadingBrief, setLoadingBrief] = useState(false);
   const [briefError, setBriefError] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+
+  const briefInitializedForUidRef = useRef<string | null>(null);
+  const pendingBriefRefreshRef = useRef(false);
+  const notificationsRef = useRef<AppNotification[]>([]);
+
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
 
   const recordBriefColours = useCallback((b: DailyBriefResponse) => {
     setExploredColours((prev) => ({
@@ -86,8 +125,7 @@ export default function App() {
     }));
   }, []);
 
-  const openAuthModal = useCallback((initial: 'login' | 'register' = 'login') => {
-    setAuthInitialMode(initial);
+  const openAuthModal = useCallback(() => {
     setAuthModalOpen(true);
   }, []);
 
@@ -97,178 +135,355 @@ export default function App() {
     else root.classList.remove('dark');
   }, [theme, user]);
 
+  const reloadGlobalConfig = useCallback(async () => {
+    try {
+      const cfg = await fetchGlobalConfig();
+      setPlans(cfg.plans);
+      setScoringWeights(cfg.scoringWeights);
+      setSettings(cfg.settings);
+    } catch {
+      // keep existing defaults
+    }
+  }, []);
+
+  const currentPlan =
+    plans.find((p) => p.id === (user?.membershipTier || 'free')) ||
+    DEFAULT_PLANS.find((p) => p.id === (user?.membershipTier || 'free')) ||
+    DEFAULT_PLANS[0];
+
+  const effectiveAiCallsToday =
+    user && user.lastAiUsageDate === todayIso ? user.aiCallsToday : 0;
+  const canUseAi =
+    !user ||
+    currentPlan.maxDailyAiCalls === -1 ||
+    effectiveAiCallsToday < currentPlan.maxDailyAiCalls;
+
   const fetchBrief = useCallback(
-    async (
-      tokenOverride?: string | null,
-      opts?: {
-        date?: string;
-        occasion?: OccasionType;
-        weather?: WeatherCondition;
-        season?: SeasonType;
-        forceRefresh?: boolean;
-      }
-    ) => {
+    async (opts?: {
+      date?: string;
+      occasion?: OccasionType;
+      weather?: WeatherCondition;
+      season?: SeasonType;
+      forceRefresh?: boolean;
+      profileOverride?: UserProfile;
+      wardrobeOverride?: WardrobeItem[];
+      userOverride?: PublicUser;
+      plansOverride?: MembershipPlan[];
+      weightsOverride?: ScoringWeights;
+      settingsOverride?: SystemSettings;
+    }) => {
+      const activeUser = opts?.userOverride ?? user;
+      const activeWardrobe = opts?.wardrobeOverride ?? wardrobe;
+      const activeProfile = opts?.profileOverride ?? activeUser?.profile;
+      const activePlans = opts?.plansOverride ?? plans;
+      const activeWeights = opts?.weightsOverride ?? scoringWeights;
+      const activeSettings = opts?.settingsOverride ?? settings;
+
+      const targetDate = opts?.date ?? selectedDate;
+      const targetOccasion = opts?.occasion ?? activeProfile?.defaultOccasion ?? occasion;
+      const targetWeather = opts?.weather ?? activeProfile?.defaultWeather ?? weather;
+      const targetSeason = opts?.season ?? activeProfile?.defaultSeason ?? season;
+
       setLoadingBrief(true);
       setBriefError(null);
       try {
-        const activeToken = tokenOverride !== undefined ? tokenOverride : authToken;
+        if (activeUser && activeProfile) {
+          // 1. Check Firestore briefCache unless forceRefresh is requested
+          if (!opts?.forceRefresh) {
+            const cached = await fetchCachedDailyBrief(activeUser.id, targetDate);
+            if (
+              cached &&
+              cached.date === targetDate &&
+              cached.luckyColour.zodiacSign === activeProfile.zodiacSign &&
+              cached.luckyColour.astrologySystem === activeProfile.astrologySystem &&
+              cached.context.occasion === targetOccasion &&
+              cached.context.weather === targetWeather &&
+              cached.context.season === targetSeason
+            ) {
+              const readyItems = activeWardrobe.filter((w) => !w.inLaundry);
+              const readyMap = new Map(readyItems.map((w) => [w.id, w]));
+              const hasReadySet =
+                readyItems.some((w) => w.category === 'upper') &&
+                readyItems.some((w) => w.category === 'lower') &&
+                readyItems.some((w) => w.category === 'footwear');
+              const canPotentiallyMatchOutfit =
+                hasReadySet && wardrobeHasColourMatch(readyItems, cached.luckyColour);
+
+              const valid =
+                cached.outfits.length > 0
+                  ? cached.outfits.every((o) => {
+                      const upper = readyMap.get(o.upperItemId);
+                      const lower = readyMap.get(o.lowerItemId);
+                      const footwear = readyMap.get(o.footwearItemId);
+                      if (!upper || !lower || !footwear) return false;
+                      if (o.layerItemId && !readyMap.has(o.layerItemId)) return false;
+                      if ((o.accessoryItemIds || []).some((aid) => !readyMap.has(aid))) {
+                        return false;
+                      }
+                      const layer = o.layerItemId ? readyMap.get(o.layerItemId) : undefined;
+                      const accs = (o.accessoryItemIds || [])
+                        .map((aid) => readyMap.get(aid))
+                        .filter((x): x is WardrobeItem => Boolean(x));
+                      const pieces = [upper, layer, lower, footwear, ...accs].filter(
+                        (x): x is WardrobeItem => Boolean(x)
+                      );
+                      return pieces.some(
+                        (it) =>
+                          doesItemMatchColour(it, cached.luckyColour.primaryColour) ||
+                          doesItemMatchColour(it, cached.luckyColour.secondaryColour)
+                      );
+                    })
+                  : !canPotentiallyMatchOutfit;
+
+              if (valid) {
+                setBrief(cached);
+                recordBriefColours(cached);
+                return;
+              }
+            }
+          }
+
+          // 2. Enforce daily AI usage quota
+          const activePlan =
+            activePlans.find((p) => p.id === activeUser.membershipTier) ||
+            DEFAULT_PLANS.find((p) => p.id === activeUser.membershipTier) ||
+            DEFAULT_PLANS[0];
+          const usedToday =
+            activeUser.lastAiUsageDate === todayIso ? activeUser.aiCallsToday : 0;
+          if (activePlan.maxDailyAiCalls !== -1 && usedToday >= activePlan.maxDailyAiCalls) {
+            throw new Error(
+              `You have reached today's AI limit (${activePlan.maxDailyAiCalls}) on the ${activePlan.name} plan. Upgrade in Membership for more recommendations.`
+            );
+          }
+
+          const freshToken = (await auth.currentUser?.getIdToken()) ?? authToken;
+          const res = await fetch('/api/daily-brief', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(freshToken ? { 'X-Firebase-Auth': freshToken } : {}),
+            },
+            body: JSON.stringify({
+              date: targetDate,
+              occasion: targetOccasion,
+              weather: targetWeather,
+              season: targetSeason,
+              profile: activeProfile,
+              wardrobe: activeWardrobe,
+              scoringWeights: activeWeights,
+              tone: activeSettings.horoscopeTone,
+              maxOutfits: activePlan.maxOutfitRecommendations,
+            }),
+          });
+
+          const data = await expectJson<DailyBriefResponse>(
+            res,
+            'Failed to generate daily brief.'
+          );
+          setBrief(data);
+          recordBriefColours(data);
+
+          await saveDailyBriefCache(activeUser.id, data);
+          await incrementUserAiUsage(
+            activeUser.id,
+            activeUser.aiCallsToday,
+            activeUser.lastAiUsageDate
+          );
+
+          if (activeUser.notificationPrefs.inAppEnabled) {
+            const reminderExists = notificationsRef.current.some(
+              (n) => n.type === 'tomorrow_colour' && n.targetDate === data.tomorrowDate
+            );
+            if (!reminderExists) {
+              await createNotificationInFirestore(activeUser.id, {
+                type: 'tomorrow_colour',
+                title: `Tomorrow's AstroColour is ${data.tomorrowColour.primaryColour.name}`,
+                message: `Reminder scheduled for ${activeUser.notificationPrefs.reminderTime}: Prepare your outfit tonight for ${data.tomorrowDate}. ${data.tomorrowColour.explanation}`,
+                colourHex: data.tomorrowColour.primaryColour.hex,
+                targetDate: data.tomorrowDate,
+              });
+            }
+          }
+          return;
+        }
+
+        // Unauthenticated fallback
         const res = await fetch('/api/daily-brief', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            date: opts?.date ?? selectedDate,
-            occasion: opts?.occasion ?? occasion,
-            weather: opts?.weather ?? weather,
-            season: opts?.season ?? season,
-            forceRefresh: opts?.forceRefresh ?? false,
+            date: targetDate,
+            occasion: targetOccasion,
+            weather: targetWeather,
+            season: targetSeason,
           }),
         });
-        const data = await expectJson<DailyBriefResponse & { user?: PublicUser }>(
+        const data = await expectJson<DailyBriefResponse>(
           res,
           'Failed to generate daily brief.'
         );
         setBrief(data);
         recordBriefColours(data);
-        if (data.user) setUser(data.user);
       } catch (err) {
-        setBriefError(err instanceof Error ? err.message : 'Unable to generate daily recommendations.');
+        setBriefError(
+          err instanceof Error ? err.message : 'Unable to generate daily recommendations.'
+        );
       } finally {
         setLoadingBrief(false);
       }
     },
-    [authToken, occasion, recordBriefColours, season, selectedDate, weather]
+    [
+      authToken,
+      occasion,
+      plans,
+      recordBriefColours,
+      scoringWeights,
+      season,
+      selectedDate,
+      settings,
+      todayIso,
+      user,
+      wardrobe,
+      weather,
+    ]
   );
 
-  const loadAuthenticatedState = useCallback(
-    async (token: string) => {
-      try {
-        const res = await fetch('/api/me/state', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await expectJson<{
-          user: PublicUser;
-          wardrobe?: WardrobeItem[];
-          savedOutfits?: SavedOutfit[];
-          calendar?: CalendarEntry[];
-          notifications?: AppNotification[];
-          plans?: MembershipPlan[];
-          cachedBrief?: DailyBriefResponse | null;
-        }>(res, 'Unable to load workspace state.');
-
-        setUser(data.user);
-        setWardrobe(data.wardrobe || []);
-        setSavedOutfits(data.savedOutfits || []);
-        setCalendar(data.calendar || []);
-        setNotifications(data.notifications || []);
-        setPlans(data.plans || []);
-
-        const initOcc = data.user?.profile?.defaultOccasion ?? 'Office';
-        const initWea = data.user?.profile?.defaultWeather ?? 'Mild & Breezy (16–23°C)';
-        const initSea = data.user?.profile?.defaultSeason ?? 'Autumn';
-        setOccasion(initOcc);
-        setWeather(initWea);
-        setSeason(initSea);
-
-        if (data.cachedBrief) {
-          setBrief(data.cachedBrief);
-          recordBriefColours(data.cachedBrief);
-          setSelectedDate(data.cachedBrief.date);
-        } else {
-          await fetchBrief(token, {
-            date: todayIso,
-            occasion: initOcc,
-            weather: initWea,
-            season: initSea,
-          });
-        }
-      } catch (err) {
-        setBriefError(err instanceof Error ? err.message : 'Unable to load workspace state.');
-      }
-    },
-    [fetchBrief, recordBriefColours, todayIso]
-  );
-
-  const loadAuthStatus = useCallback(async () => {
-    try {
-      const statusRes = await fetch('/api/auth/status');
-      if (statusRes.ok) {
-        const st = await readJsonSafe(statusRes);
-        setMasterOwnerEmail((st.masterOwnerEmail as string) || 'voyaramedia@gmail.com');
-        setMasterOwnerClaimed(Boolean(st.masterOwnerClaimed));
-      }
-    } catch {
-      // ignore transient auth status error
-    }
-  }, []);
-
+  // Firebase Authentication State & Firestore Workspace Subscriptions
   useEffect(() => {
-    loadAuthStatus();
-  }, [loadAuthStatus]);
+    let unsubWorkspace: (() => void) | null = null;
+    let cancelled = false;
 
-  // Mandatory Master Owner password change event bridge
-  useEffect(() => {
-    const handler = async (e: Event) => {
-      const custom = e as CustomEvent<{
-        currentPassword: string;
-        newPassword: string;
-        resolve: (u: PublicUser) => void;
-        reject: (msg: string) => void;
-      }>;
-      if (!authToken) {
-        custom.detail.reject('Session not found.');
+    const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
+      if (unsubWorkspace) {
+        unsubWorkspace();
+        unsubWorkspace = null;
+      }
+
+      if (!fbUser) {
+        if (cancelled) return;
+        briefInitializedForUidRef.current = null;
+        setFirebaseUser(null);
+        setAuthToken(null);
+        setUser(null);
+        setWardrobe([]);
+        setWardrobeLoaded(false);
+        setSavedOutfits([]);
+        setCalendar([]);
+        setNotifications([]);
+        setBrief(null);
+        setExploredColours({});
+        setSelectedDate(todayIso);
+        setPlans(DEFAULT_PLANS);
+        setScoringWeights(DEFAULT_WEIGHTS);
+        setSettings(DEFAULT_SETTINGS);
+        setAuthReady(true);
         return;
       }
-      try {
-        const res = await fetch('/api/auth/change-password', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${authToken}`,
-          },
-          body: JSON.stringify({
-            currentPassword: custom.detail.currentPassword,
-            newPassword: custom.detail.newPassword,
-          }),
-        });
-        const data = await expectJson<{ user: PublicUser }>(res, 'Password update failed.');
-        custom.detail.resolve(data.user);
-      } catch (err) {
-        custom.detail.reject(err instanceof Error ? err.message : 'Password update failed.');
-      }
-    };
-    window.addEventListener('astrocolour:change-password', handler);
-    return () => window.removeEventListener('astrocolour:change-password', handler);
-  }, [authToken]);
 
-  const handleAuthenticated = async (token: string, authedUser: PublicUser) => {
-    setAuthToken(token);
-    setUser(authedUser);
-    setExploredColours({});
-    setSelectedDate(todayIso);
-    setAuthModalOpen(false);
-    if (authedUser.role === 'master_owner') {
-      setMasterOwnerClaimed(true);
-    }
-    await loadAuthenticatedState(token);
-  };
+      try {
+        setSuspendedMessage(null);
+        const token = await fbUser.getIdToken();
+        const provisioned = await ensureUserProvisioned(fbUser);
+        if (cancelled) return;
+
+        if (provisioned.suspended) {
+          setSuspendedMessage('This account has been suspended by the administrator.');
+          await signOut(auth);
+          setAuthReady(true);
+          return;
+        }
+
+        const cfg = await fetchGlobalConfig();
+        if (cancelled) return;
+
+        setFirebaseUser(fbUser);
+        setAuthToken(token);
+        setUser(provisioned);
+        setPlans(cfg.plans);
+        setScoringWeights(cfg.scoringWeights);
+        setSettings(cfg.settings);
+        setOccasion(provisioned.profile.defaultOccasion);
+        setWeather(provisioned.profile.defaultWeather);
+        setSeason(provisioned.profile.defaultSeason);
+        setSelectedDate(todayIso);
+        setExploredColours({});
+        setAuthModalOpen(false);
+        setWardrobeLoaded(false);
+        briefInitializedForUidRef.current = null;
+
+        unsubWorkspace = subscribeUserWorkspace(fbUser, provisioned.role, {
+          onUser: (nextUser) => {
+            if (nextUser.suspended) {
+              setSuspendedMessage('This account has been suspended by the administrator.');
+              void signOut(auth);
+              return;
+            }
+            setUser(nextUser);
+          },
+          onWardrobe: (items) => {
+            setWardrobe(items);
+            setWardrobeLoaded(true);
+          },
+          onSavedOutfits: (outfits) => setSavedOutfits(outfits),
+          onCalendar: (entries) => setCalendar(entries),
+          onNotifications: (notifs) => setNotifications(notifs),
+        });
+      } catch (err) {
+        if (!cancelled) {
+          setBriefError(
+            err instanceof Error ? err.message : 'Unable to connect to your Cloud Firestore account.'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setAuthReady(true);
+        }
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsubAuth();
+      if (unsubWorkspace) unsubWorkspace();
+    };
+  }, [todayIso]);
+
+  // Trigger initial daily brief once Firestore wardrobe snapshot has loaded
+  useEffect(() => {
+    if (!authReady || !user || !wardrobeLoaded) return;
+    if (briefInitializedForUidRef.current === user.id) return;
+    briefInitializedForUidRef.current = user.id;
+
+    void fetchBrief({
+      date: todayIso,
+      occasion: user.profile.defaultOccasion,
+      weather: user.profile.defaultWeather,
+      season: user.profile.defaultSeason,
+      userOverride: user,
+      profileOverride: user.profile,
+      wardrobeOverride: wardrobe,
+      plansOverride: plans,
+      weightsOverride: scoringWeights,
+      settingsOverride: settings,
+    });
+  }, [authReady, fetchBrief, plans, scoringWeights, settings, todayIso, user, wardrobe, wardrobeLoaded]);
+
+  // Refresh daily brief automatically when uploaded wardrobe changes and user triggers a wardrobe mutation
+  useEffect(() => {
+    if (!authReady || !user || !wardrobeLoaded) return;
+    if (!pendingBriefRefreshRef.current) return;
+    pendingBriefRefreshRef.current = false;
+    if (!canUseAi) return;
+    void fetchBrief({
+      forceRefresh: true,
+      wardrobeOverride: wardrobe,
+    });
+  }, [authReady, canUseAi, fetchBrief, user, wardrobe, wardrobeLoaded]);
 
   const handleLogout = async () => {
-    setAuthToken(null);
-    setUser(null);
-    setWardrobe([]);
-    setSavedOutfits([]);
-    setCalendar([]);
-    setNotifications([]);
-    setBrief(null);
-    setExploredColours({});
-    setSelectedDate(todayIso);
+    await signOut(auth);
     setActiveTab('daily');
-    setAuthInitialMode('login');
     setAuthModalOpen(false);
-    await loadAuthStatus();
   };
 
   const handleContextChange = (next: {
@@ -285,97 +500,76 @@ export default function App() {
     if (next.occasion) setOccasion(o);
     if (next.weather) setWeather(w);
     if (next.season) setSeason(s);
-    fetchBrief(authToken, { date: d, occasion: o, weather: w, season: s, forceRefresh: false });
+    void fetchBrief({ date: d, occasion: o, weather: w, season: s, forceRefresh: false });
   };
 
   const handleSaveBatch = async (items: Partial<WardrobeItem>[]) => {
-    if (!authToken) throw new Error('Please sign in to save wardrobe items.');
-    const CHUNK_SIZE = 3;
-    const allCreated: WardrobeItem[] = [];
-    for (let i = 0; i < items.length; i += CHUNK_SIZE) {
-      const chunk = items.slice(i, i + CHUNK_SIZE);
-      const res = await fetch('/api/wardrobe/batch', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify({ items: chunk }),
-      });
-      const data = await expectJson<{ created: WardrobeItem[] }>(res, 'Batch import failed.');
-      if (Array.isArray(data.created)) {
-        allCreated.push(...data.created);
-      }
-    }
-    if (allCreated.length > 0) {
-      setWardrobe((prev) => [...allCreated, ...prev]);
+    if (!user) throw new Error('Please sign in to save wardrobe items.');
+    const addedCount = await addWardrobeBatchToFirestore(user.id, items, wardrobe, currentPlan);
+    if (addedCount > 0) {
+      pendingBriefRefreshRef.current = true;
     }
   };
 
   const handleSaveSingle = async (
     item: Omit<WardrobeItem, 'id' | 'userId' | 'wearCount' | 'createdAt'>
   ) => {
-    if (!authToken) throw new Error('Please sign in to add garments.');
-    const res = await fetch('/api/wardrobe', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify(item),
-    });
-    const data = await expectJson<WardrobeItem>(res, 'Failed to add garment.');
-    setWardrobe((prev) => [data, ...prev]);
+    if (!user) throw new Error('Please sign in to add garments.');
+    await addWardrobeItemToFirestore(user.id, item, currentPlan, wardrobe.length);
+    pendingBriefRefreshRef.current = true;
   };
 
   const handleUpdateWardrobeItem = async (id: string, patch: Partial<WardrobeItem>) => {
-    if (!authToken) return;
-    const res = await fetch(`/api/wardrobe/${id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify(patch),
-    });
-    const updated = await expectJson<WardrobeItem>(res, 'Failed to update garment.');
-    setWardrobe((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
+    if (!user) return;
+    await updateWardrobeItemInFirestore(user.id, id, patch);
+    const affectsShownOutfit = Boolean(
+      brief?.outfits.some(
+        (o) =>
+          o.upperItemId === id ||
+          o.layerItemId === id ||
+          o.lowerItemId === id ||
+          o.footwearItemId === id ||
+          o.accessoryItemIds.includes(id)
+      )
+    );
+    if (affectsShownOutfit || (brief && brief.outfits.length === 0)) {
+      pendingBriefRefreshRef.current = true;
+    }
   };
 
   const handleDeleteWardrobeItem = async (id: string) => {
-    if (!authToken) return;
-    const res = await fetch(`/api/wardrobe/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${authToken}` },
-    });
-    await expectJson(res, 'Failed to delete garment.');
-    setWardrobe((prev) => prev.filter((w) => w.id !== id));
+    if (!user) return;
+    await deleteWardrobeItemFromFirestore(user.id, id);
+    const affectsShownOutfit = Boolean(
+      brief?.outfits.some(
+        (o) =>
+          o.upperItemId === id ||
+          o.layerItemId === id ||
+          o.lowerItemId === id ||
+          o.footwearItemId === id ||
+          o.accessoryItemIds.includes(id)
+      )
+    );
+    if (affectsShownOutfit) {
+      pendingBriefRefreshRef.current = true;
+    }
   };
 
   const handleSaveOutfit = async (outfit: RecommendedOutfit) => {
-    if (!authToken || !brief) throw new Error('Please sign in to save outfits.');
-    const res = await fetch('/api/saved-outfits', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify({
-        title: outfit.title,
-        occasion,
-        upperItemId: outfit.upperItemId,
-        layerItemId: outfit.layerItemId ?? null,
-        lowerItemId: outfit.lowerItemId,
-        footwearItemId: outfit.footwearItemId,
-        accessoryItemIds: outfit.accessoryItemIds,
-        overallScore: outfit.scores.overall,
-        luckyColourName: brief.luckyColour.primaryColour.name,
-        luckyColourHex: brief.luckyColour.primaryColour.hex,
-        isFavourite: true,
-      }),
+    if (!user || !brief) throw new Error('Please sign in to save outfits.');
+    await saveOutfitToFirestore(user.id, {
+      title: outfit.title,
+      occasion,
+      upperItemId: outfit.upperItemId,
+      layerItemId: outfit.layerItemId ?? null,
+      lowerItemId: outfit.lowerItemId,
+      footwearItemId: outfit.footwearItemId,
+      accessoryItemIds: outfit.accessoryItemIds,
+      overallScore: outfit.scores.overall,
+      luckyColourName: brief.luckyColour.primaryColour.name,
+      luckyColourHex: brief.luckyColour.primaryColour.hex,
+      isFavourite: true,
     });
-    const saved = await expectJson<SavedOutfit>(res, 'Failed to save outfit.');
-    setSavedOutfits((prev) => [saved, ...prev]);
   };
 
   const handleScheduleOutfit = async (
@@ -383,7 +577,7 @@ export default function App() {
     targetDate: string,
     status: 'planned' | 'worn'
   ) => {
-    if (!authToken || !brief) throw new Error('Please sign in to schedule outfits.');
+    if (!user || !brief) throw new Error('Please sign in to schedule outfits.');
     const targetColour =
       targetDate === brief.tomorrowDate ? brief.tomorrowColour : brief.luckyColour;
     const itemIds = [
@@ -394,13 +588,9 @@ export default function App() {
       ...outfit.accessoryItemIds,
     ].filter((x): x is string => Boolean(x));
 
-    const res = await fetch('/api/calendar', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify({
+    await createCalendarEntryInFirestore(
+      user.id,
+      {
         date: targetDate,
         occasion,
         colourName: targetColour.primaryColour.name,
@@ -409,17 +599,23 @@ export default function App() {
         itemIds,
         overallScore: outfit.scores.overall,
         status,
-      }),
-    });
-    const data = await expectJson<{ entry: CalendarEntry; wardrobe?: WardrobeItem[] }>(
-      res,
-      'Failed to schedule outfit.'
+      },
+      wardrobe
     );
-    setCalendar((prev) => [data.entry, ...prev]);
-    if (Array.isArray(data.wardrobe)) setWardrobe(data.wardrobe);
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF7F2] text-[#1C1917]">
+        <div className="text-center space-y-2">
+          <span className="font-display text-2xl font-semibold tracking-tight">AstroColour</span>
+          <p className="text-xs text-[#6B635B]">Connecting your wardrobe...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!user) {
     return (
@@ -434,13 +630,8 @@ export default function App() {
           <AuthModal
             open
             variant="page"
-            initialMode={authInitialMode}
-            masterOwnerEmail={masterOwnerEmail}
-            masterOwnerClaimed={masterOwnerClaimed}
-            forcePasswordChangeUser={null}
+            suspendedMessage={suspendedMessage}
             onClose={() => {}}
-            onAuthenticated={handleAuthenticated}
-            onPasswordChanged={(updated) => setUser(updated)}
           />
         </main>
       </div>
@@ -457,7 +648,7 @@ export default function App() {
         onSelectTab={setActiveTab}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenUpload={() => setUploadModalOpen(true)}
-        onOpenAuth={() => openAuthModal('login')}
+        onOpenAuth={openAuthModal}
         onLogout={handleLogout}
       />
 
@@ -466,7 +657,7 @@ export default function App() {
           <DailyDashboard
             brief={brief}
             wardrobe={wardrobe}
-            notificationPrefs={user?.notificationPrefs ?? DEFAULT_NOTIFICATION_PREFS}
+            notificationPrefs={user.notificationPrefs ?? DEFAULT_NOTIFICATION_PREFS}
             todayIso={todayIso}
             selectedDate={selectedDate}
             exploredColours={exploredColours}
@@ -477,10 +668,10 @@ export default function App() {
             error={briefError}
             isAuthenticated={Boolean(user)}
             onChangeContext={handleContextChange}
-            onRefresh={() => fetchBrief(authToken, { forceRefresh: true })}
+            onRefresh={() => void fetchBrief({ forceRefresh: true })}
             onOpenUpload={() => setUploadModalOpen(true)}
             onOpenWardrobe={() => setActiveTab('wardrobe')}
-            onOpenAuth={(mode) => openAuthModal(mode ?? 'login')}
+            onOpenAuth={openAuthModal}
             onSaveOutfit={handleSaveOutfit}
             onScheduleOutfit={handleScheduleOutfit}
           />
@@ -492,7 +683,7 @@ export default function App() {
             authToken={authToken}
             isAuthenticated={Boolean(user)}
             onOpenUpload={() => setUploadModalOpen(true)}
-            onOpenAuth={() => openAuthModal('login')}
+            onOpenAuth={openAuthModal}
             onUpdateItem={handleUpdateWardrobeItem}
             onDeleteItem={handleDeleteWardrobeItem}
           />
@@ -504,61 +695,26 @@ export default function App() {
             savedOutfits={savedOutfits}
             wardrobe={wardrobe}
             isAuthenticated={Boolean(user)}
-            onOpenAuth={() => openAuthModal('login')}
+            onOpenAuth={openAuthModal}
             onMarkWorn={async (entryId) => {
-              if (!authToken) return;
-              const res = await fetch(`/api/calendar/${entryId}`, {
-                method: 'PATCH',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${authToken}`,
-                },
-                body: JSON.stringify({ status: 'worn' }),
-              });
-              const data = await expectJson<{ entry: CalendarEntry; wardrobe?: WardrobeItem[] }>(
-                res,
-                'Failed to update calendar entry.'
-              );
-              setCalendar((prev) =>
-                prev.map((c) => (c.id === entryId ? data.entry : c))
-              );
-              if (Array.isArray(data.wardrobe)) setWardrobe(data.wardrobe);
+              const target = calendar.find((c) => c.id === entryId);
+              if (!target) return;
+              await markCalendarEntryWornInFirestore(user.id, target, wardrobe);
             }}
             onDeleteCalendar={async (entryId) => {
-              if (!authToken) return;
-              const res = await fetch(`/api/calendar/${entryId}`, {
-                method: 'DELETE',
-                headers: { Authorization: `Bearer ${authToken}` },
-              });
-              await expectJson(res, 'Failed to delete calendar entry.');
-              setCalendar((prev) => prev.filter((c) => c.id !== entryId));
+              await deleteCalendarEntryFromFirestore(user.id, entryId);
             }}
             onToggleFavourite={async (saved) => {
-              if (!authToken) return;
-              const res = await fetch(`/api/saved-outfits/${saved.id}`, {
-                method: 'PATCH',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${authToken}`,
-                },
-                body: JSON.stringify({ isFavourite: !saved.isFavourite }),
-              });
-              const updated = await expectJson<SavedOutfit>(res, 'Failed to update saved outfit.');
-              setSavedOutfits((prev) =>
-                prev.map((s) => (s.id === updated.id ? updated : s))
+              await toggleSavedOutfitFavouriteInFirestore(
+                user.id,
+                saved.id,
+                !saved.isFavourite
               );
             }}
             onDeleteSaved={async (savedId) => {
-              if (!authToken) return;
-              const res = await fetch(`/api/saved-outfits/${savedId}`, {
-                method: 'DELETE',
-                headers: { Authorization: `Bearer ${authToken}` },
-              });
-              await expectJson(res, 'Failed to delete saved outfit.');
-              setSavedOutfits((prev) => prev.filter((s) => s.id !== savedId));
+              await deleteSavedOutfitFromFirestore(user.id, savedId);
             }}
             onScheduleSaved={async (saved, date) => {
-              if (!authToken) return;
               const itemIds = [
                 saved.upperItemId,
                 saved.layerItemId,
@@ -566,13 +722,9 @@ export default function App() {
                 saved.footwearItemId,
                 ...saved.accessoryItemIds,
               ].filter((x): x is string => Boolean(x));
-              const res = await fetch('/api/calendar', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${authToken}`,
-                },
-                body: JSON.stringify({
+              await createCalendarEntryInFirestore(
+                user.id,
+                {
                   date,
                   occasion: saved.occasion,
                   colourName: saved.luckyColourName,
@@ -581,62 +733,28 @@ export default function App() {
                   itemIds,
                   overallScore: saved.overallScore,
                   status: 'planned',
-                }),
-              });
-              const data = await expectJson<{ entry: CalendarEntry }>(res, 'Failed to schedule outfit.');
-              setCalendar((prev) => [data.entry, ...prev]);
+                },
+                wardrobe
+              );
             }}
           />
         )}
 
-        {activeTab === 'notifications' && user && (
+        {activeTab === 'notifications' && (
           <NotificationCenter
             notifications={notifications}
             prefs={user.notificationPrefs}
             onMarkRead={async (id) => {
-              if (!authToken) return;
-              const res = await fetch(`/api/notifications/${id}/read`, {
-                method: 'PATCH',
-                headers: { Authorization: `Bearer ${authToken}` },
-              });
-              await expectJson(res, 'Failed to mark alert as read.');
-              setNotifications((prev) =>
-                prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-              );
+              await markNotificationReadInFirestore(user.id, id);
             }}
             onMarkAllRead={async () => {
-              if (!authToken) return;
-              const res = await fetch('/api/notifications/read-all', {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${authToken}` },
-              });
-              await expectJson(res, 'Failed to mark alerts as read.');
-              setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+              await markAllNotificationsReadInFirestore(user.id, notifications);
             }}
             onDeleteNotification={async (id) => {
-              if (!authToken) return;
-              const res = await fetch(`/api/notifications/${id}`, {
-                method: 'DELETE',
-                headers: { Authorization: `Bearer ${authToken}` },
-              });
-              await expectJson(res, 'Failed to delete alert.');
-              setNotifications((prev) => prev.filter((n) => n.id !== id));
+              await deleteNotificationFromFirestore(user.id, id);
             }}
-            onSavePrefs={async (prefs) => {
-              if (!authToken) return;
-              const res = await fetch('/api/me/notification-prefs', {
-                method: 'PUT',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${authToken}`,
-                },
-                body: JSON.stringify(prefs),
-              });
-              const data = await expectJson<{ user: PublicUser }>(
-                res,
-                'Failed to save notification preferences.'
-              );
-              setUser(data.user);
+            onSavePrefs={async (prefs: NotificationPreferences) => {
+              await updateNotificationPrefsInFirestore(user.id, prefs);
             }}
           />
         )}
@@ -646,22 +764,13 @@ export default function App() {
             plans={plans}
             user={user}
             wardrobeCount={wardrobe.length}
-            onOpenAuth={() => openAuthModal('login')}
+            onOpenAuth={openAuthModal}
             onCheckout={async (planId: MembershipTierId, method: PaymentRecord['method']) => {
-              const res = await fetch('/api/membership/checkout', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${authToken}`,
-                },
-                body: JSON.stringify({ planId, method }),
-              });
-              const data = await expectJson<{ user: PublicUser; payment: PaymentRecord }>(
-                res,
-                'Checkout failed.'
-              );
-              setUser(data.user);
-              return data.payment;
+              const selectedPlan = plans.find((p) => p.id === planId && p.active);
+              if (!selectedPlan) {
+                throw new Error('Selected membership plan is unavailable.');
+              }
+              return checkoutMembershipInFirestore(user, selectedPlan, method);
             }}
           />
         )}
@@ -671,63 +780,23 @@ export default function App() {
             user={user}
             theme={theme}
             onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-            onOpenAuth={() => openAuthModal('login')}
+            onOpenAuth={openAuthModal}
             onSaveProfile={async (nextProfile: UserProfile) => {
-              if (!authToken) return;
-              const res = await fetch('/api/me/profile', {
-                method: 'PUT',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${authToken}`,
-                },
-                body: JSON.stringify(nextProfile),
+              await updateUserProfileInFirestore(user.id, nextProfile);
+              await fetchBrief({
+                forceRefresh: true,
+                profileOverride: nextProfile,
               });
-              const data = await expectJson<{ user: PublicUser }>(res, 'Failed to save profile.');
-              setUser(data.user);
-              await fetchBrief(authToken, { forceRefresh: true });
-            }}
-            onVerifyEmail={async (code: string) => {
-              if (!authToken) return;
-              const res = await fetch('/api/auth/verify-email', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${authToken}`,
-                },
-                body: JSON.stringify({ code }),
-              });
-              const data = await expectJson<{ user: PublicUser }>(res, 'Verification failed.');
-              setUser(data.user);
-            }}
-            onToggle2FA={async () => {
-              if (!authToken) return;
-              const res = await fetch('/api/auth/toggle-2fa', {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${authToken}` },
-              });
-              const data = await expectJson<{ user: PublicUser }>(res, 'Failed to update 2FA.');
-              setUser(data.user);
-            }}
-            onChangePassword={async (currentPassword: string, newPassword: string) => {
-              if (!authToken) return;
-              const res = await fetch('/api/auth/change-password', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${authToken}`,
-                },
-                body: JSON.stringify({ currentPassword, newPassword }),
-              });
-              const data = await expectJson<{ user: PublicUser }>(res, 'Password update failed.');
-              setUser(data.user);
             }}
           />
         )}
 
-        {activeTab === 'admin' && user?.role === 'master_owner' && authToken && (
+        {activeTab === 'admin' && user.role === 'master_owner' && firebaseUser && (
           <AdminDashboard
-            authToken={authToken}
-            onPlansUpdated={() => loadAuthenticatedState(authToken)}
+            currentUserId={user.id}
+            onPlansUpdated={() => {
+              void reloadGlobalConfig();
+            }}
           />
         )}
       </main>
@@ -736,25 +805,29 @@ export default function App() {
         <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#6B635B] dark:text-[#A89F91]">
           <span>AstroColour — Align Your Style With The Stars.</span>
           <span>
-            Horoscope suggestions are for personal guidance &amp; entertainment. Outfits use only your owned wardrobe.
+            Horoscope suggestions are for personal guidance &amp; entertainment. Outfits use only your uploaded wardrobe.
           </span>
         </div>
       </footer>
 
       <AuthModal
         open={authModalOpen}
-        initialMode={authInitialMode}
-        masterOwnerEmail={masterOwnerEmail}
-        masterOwnerClaimed={masterOwnerClaimed}
-        forcePasswordChangeUser={user?.mustChangePassword ? user : null}
+        suspendedMessage={suspendedMessage}
         onClose={() => setAuthModalOpen(false)}
-        onAuthenticated={handleAuthenticated}
-        onPasswordChanged={(updated) => setUser(updated)}
       />
 
       <WardrobeUploadModal
         open={uploadModalOpen}
         authToken={authToken}
+        canRunAiExtract={canUseAi}
+        quotaExceededMessage={`Daily AI usage limit reached (${currentPlan.maxDailyAiCalls}) for your ${currentPlan.name} plan.`}
+        onAfterExtract={async () => {
+          await incrementUserAiUsage(
+            user.id,
+            user.aiCallsToday,
+            user.lastAiUsageDate
+          );
+        }}
         onClose={() => setUploadModalOpen(false)}
         onSaveBatch={handleSaveBatch}
         onSaveSingle={handleSaveSingle}

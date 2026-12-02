@@ -103,6 +103,135 @@ export function scoreColourMatch(itemHex: string, paletteHexes: string[]): numbe
   return Math.round(Math.min(100, Math.max(45, best)));
 }
 
+const COLOR_KEYWORDS = new Set([
+  'red',
+  'crimson',
+  'scarlet',
+  'burgundy',
+  'maroon',
+  'wine',
+  'rust',
+  'terracotta',
+  'coral',
+  'salmon',
+  'rose',
+  'pink',
+  'blush',
+  'magenta',
+  'orange',
+  'amber',
+  'peach',
+  'apricot',
+  'tangerine',
+  'yellow',
+  'gold',
+  'mustard',
+  'ochre',
+  'saffron',
+  'green',
+  'olive',
+  'sage',
+  'emerald',
+  'forest',
+  'mint',
+  'lime',
+  'moss',
+  'jade',
+  'teal',
+  'turquoise',
+  'cyan',
+  'aqua',
+  'blue',
+  'navy',
+  'cobalt',
+  'indigo',
+  'sky',
+  'denim',
+  'slate',
+  'purple',
+  'violet',
+  'lavender',
+  'lilac',
+  'plum',
+  'mauve',
+  'brown',
+  'tan',
+  'camel',
+  'cognac',
+  'khaki',
+  'sand',
+  'beige',
+  'taupe',
+  'chocolate',
+  'espresso',
+  'umber',
+  'cream',
+  'ivory',
+  'white',
+  'chalk',
+  'ecru',
+  'grey',
+  'gray',
+  'charcoal',
+  'silver',
+  'black',
+  'obsidian',
+  'onyx',
+]);
+
+function extractColourKeywords(label: string | undefined): Set<string> {
+  if (!label) return new Set();
+  const words = label
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  return new Set(words.filter((w) => COLOR_KEYWORDS.has(w)));
+}
+
+export function doesItemMatchColour(
+  item: Pick<WardrobeItem, 'colorName' | 'secondaryColor' | 'colorHex'>,
+  target: { name: string; hex: string }
+): boolean {
+  const targetKeywords = extractColourKeywords(target.name);
+  const itemKeywords = extractColourKeywords(`${item.colorName} ${item.secondaryColor || ''}`);
+  for (const kw of targetKeywords) {
+    if (itemKeywords.has(kw)) {
+      return true;
+    }
+  }
+
+  const dist = colorDistance(item.colorHex, target.hex);
+  const itemHsl = rgbToHsl(hexToRgb(item.colorHex));
+  const targetHsl = rgbToHsl(hexToRgb(target.hex));
+
+  const targetAchromatic = targetHsl.s < 10 || targetHsl.l > 92 || targetHsl.l < 10;
+  const itemAchromatic = itemHsl.s < 10 || itemHsl.l > 92 || itemHsl.l < 10;
+
+  if (targetAchromatic) {
+    return itemAchromatic && dist <= 52;
+  }
+  if (itemAchromatic) {
+    return false;
+  }
+
+  const rawHueDiff = Math.abs(itemHsl.h - targetHsl.h);
+  const hueDiff = Math.min(rawHueDiff, 360 - rawHueDiff);
+  return dist <= 72 && hueDiff <= 34;
+}
+
+export function wardrobeHasColourMatch(
+  items: WardrobeItem[],
+  luckyColour: Pick<DailyLuckyColour, 'primaryColour' | 'secondaryColour'>
+): boolean {
+  const ready = items.filter((it) => !it.inLaundry);
+  return ready.some(
+    (it) =>
+      doesItemMatchColour(it, luckyColour.primaryColour) ||
+      doesItemMatchColour(it, luckyColour.secondaryColour)
+  );
+}
+
 export function computeOutfitScores(
   items: {
     upper?: WardrobeItem;

@@ -1,0 +1,815 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Non-PII workspace profile, astrology preferences, and usage counters for an authenticated AstroColour user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "membershipTier": {
+          "type": "string",
+          "enum": ["free", "basic", "premium"],
+          "maxLength": 20
+        },
+        "aiCallsToday": {
+          "type": "number"
+        },
+        "lastAiUsageDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "zodiacSign": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "astrologySystem": {
+          "type": "string",
+          "enum": ["Western", "Vedic"],
+          "maxLength": 20
+        },
+        "preferredStyle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30
+        },
+        "skinUndertone": {
+          "type": "string",
+          "enum": ["Warm", "Cool", "Neutral", "Olive"],
+          "maxLength": 20
+        },
+        "preferredColours": {
+          "type": "array"
+        },
+        "defaultOccasion": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30
+        },
+        "defaultWeather": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "defaultSeason": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "suspended": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "membershipTier",
+        "aiCallsToday",
+        "lastAiUsageDate",
+        "zodiacSign",
+        "astrologySystem",
+        "preferredStyle",
+        "preferredColours",
+        "defaultOccasion",
+        "defaultWeather",
+        "defaultSeason",
+        "suspended",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII and personal notification settings for an AstroColour user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "birthDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "birthTime": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "birthLocation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "gender": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "height": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "profession": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lifestyle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "notificationPrefs": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "email", "notificationPrefs", "createdAt", "updatedAt"]
+    },
+    "WardrobeItem": {
+      "title": "WardrobeItem",
+      "description": "A garment, footwear pair, or accessory owned by the user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["upper", "lower", "footwear", "accessories"],
+          "maxLength": 20
+        },
+        "subCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "colorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "colorHex": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "secondaryColor": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "pattern": {
+          "type": "string",
+          "enum": ["Solid", "Striped", "Checked", "Printed", "Textured"],
+          "maxLength": 20
+        },
+        "fabric": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "style": {
+          "type": "string",
+          "enum": ["Formal", "Casual", "Smart Casual", "Ethnic", "Streetwear", "Athletic"],
+          "maxLength": 30
+        },
+        "formality": {
+          "type": "string",
+          "enum": ["Casual", "Smart Casual", "Business", "Formal", "Athletic"],
+          "maxLength": 30
+        },
+        "formalityScore": {
+          "type": "number"
+        },
+        "versatilityScore": {
+          "type": "number"
+        },
+        "occasions": {
+          "type": "array"
+        },
+        "seasons": {
+          "type": "array"
+        },
+        "brand": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "matchingColours": {
+          "type": "array"
+        },
+        "matchingNotes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "inLaundry": {
+          "type": "boolean"
+        },
+        "wearCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "category",
+        "subCategory",
+        "colorName",
+        "colorHex",
+        "pattern",
+        "fabric",
+        "style",
+        "formality",
+        "formalityScore",
+        "versatilityScore",
+        "occasions",
+        "seasons",
+        "matchingColours",
+        "inLaundry",
+        "wearCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedOutfit": {
+      "title": "SavedOutfit",
+      "description": "A user-bookmarked outfit built from owned wardrobe items.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "occasion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "upperItemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "layerItemId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lowerItemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "footwearItemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "accessoryItemIds": {
+          "type": "array"
+        },
+        "overallScore": {
+          "type": "number"
+        },
+        "luckyColourName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "luckyColourHex": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "isFavourite": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "occasion",
+        "upperItemId",
+        "lowerItemId",
+        "footwearItemId",
+        "accessoryItemIds",
+        "overallScore",
+        "luckyColourName",
+        "luckyColourHex",
+        "isFavourite",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CalendarEntry": {
+      "title": "CalendarEntry",
+      "description": "A planned or worn outfit scheduled on the user's outfit calendar.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "occasion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "eventTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "colourName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "colourHex": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "outfitTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "itemIds": {
+          "type": "array"
+        },
+        "overallScore": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["planned", "worn"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "occasion",
+        "colourName",
+        "colourHex",
+        "outfitTitle",
+        "itemIds",
+        "overallScore",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "An in-app AstroColour reminder or system notification.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "today_colour",
+            "tomorrow_colour",
+            "outfit_reminder",
+            "wardrobe_tip",
+            "membership",
+            "system"
+          ],
+          "maxLength": 30
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "colourHex": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "targetDate": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "type", "title", "message", "read", "createdAt", "updatedAt"]
+    },
+    "DailyBriefCache": {
+      "title": "DailyBriefCache",
+      "description": "Cached daily horoscope colour and wardrobe outfit brief for a specific user and date.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "tomorrowDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "context": {
+          "type": "object"
+        },
+        "luckyColour": {
+          "type": "object"
+        },
+        "tomorrowColour": {
+          "type": "object"
+        },
+        "outfits": {
+          "type": "array"
+        },
+        "scoringWeights": {
+          "type": "object"
+        },
+        "verifiedInventoryOnly": {
+          "type": "boolean"
+        },
+        "generatedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "date",
+        "tomorrowDate",
+        "context",
+        "luckyColour",
+        "tomorrowColour",
+        "outfits",
+        "scoringWeights",
+        "verifiedInventoryOnly",
+        "generatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MembershipPlan": {
+      "title": "MembershipPlan",
+      "description": "Subscription tier definition managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["free", "basic", "premium"],
+          "maxLength": 20
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "priceInr": {
+          "type": "number"
+        },
+        "durationLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["unlimited", "monthly", "annual"],
+          "maxLength": 20
+        },
+        "discountPercent": {
+          "type": "number"
+        },
+        "freeTrialDays": {
+          "type": "number"
+        },
+        "maxWardrobeItems": {
+          "type": "number"
+        },
+        "maxDailyAiCalls": {
+          "type": "number"
+        },
+        "maxOutfitRecommendations": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "features": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "priceInr",
+        "durationLabel",
+        "billingCycle",
+        "discountPercent",
+        "freeTrialDays",
+        "maxWardrobeItems",
+        "maxDailyAiCalls",
+        "maxOutfitRecommendations",
+        "active",
+        "features",
+        "updatedAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Subscription payment record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["free", "basic", "premium"],
+          "maxLength": 20
+        },
+        "planName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "amountInr": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["Razorpay UPI", "Razorpay Card", "Razorpay Netbanking"],
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["paid", "failed"],
+          "maxLength": 20
+        },
+        "referenceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userEmail",
+        "planId",
+        "planName",
+        "amountInr",
+        "method",
+        "status",
+        "referenceId",
+        "createdAt"
+      ]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global scoring weights and system settings managed by admins.",
+      "type": "object",
+      "properties": {
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted admin role marker document keyed by admin UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "User workspace metadata and astrology/style preferences."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII and notification channel settings for the user."
+    },
+    "/users/{userId}/wardrobe/{itemId}": {
+      "schema": { "$ref": "#/entities/WardrobeItem" },
+      "description": "Digital wardrobe garments owned by the user."
+    },
+    "/users/{userId}/savedOutfits/{savedId}": {
+      "schema": { "$ref": "#/entities/SavedOutfit" },
+      "description": "Saved favourite outfits owned by the user."
+    },
+    "/users/{userId}/calendar/{entryId}": {
+      "schema": { "$ref": "#/entities/CalendarEntry" },
+      "description": "Outfit calendar entries and wear history for the user."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "In-app notifications and reminders for the user."
+    },
+    "/users/{userId}/briefCache/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyBriefCache" },
+      "description": "Cached daily and tomorrow horoscope colour briefs for the user."
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/MembershipPlan" },
+      "description": "Global membership plans."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Membership payment records."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Platform scoring weights and system settings."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted admin UID registry."
+    }
+  }
+}

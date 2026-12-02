@@ -13,10 +13,14 @@ import type {
 import { CATEGORY_LABELS, SEASONS, SUBCATEGORIES_BY_CATEGORY } from '../types.ts';
 import { expectJson } from '../utils/api.ts';
 import { cropImageByNormalizedBox, fileToOptimizedDataUrl } from '../utils/imageCrop.ts';
+import { auth } from '../firebase.ts';
 
 interface WardrobeUploadModalProps {
   open: boolean;
   authToken: string | null;
+  canRunAiExtract?: boolean;
+  quotaExceededMessage?: string;
+  onAfterExtract?: () => Promise<void>;
   onClose: () => void;
   onSaveBatch: (items: Partial<WardrobeItem>[]) => Promise<void>;
   onSaveSingle: (item: Omit<WardrobeItem, 'id' | 'userId' | 'wearCount' | 'createdAt'>) => Promise<void>;
@@ -27,6 +31,9 @@ const SHOWCASE_ASSET_URL = '/assets/aistudio/Warm_Modern_Wardrobe_Display_f3f984
 export const WardrobeUploadModal: React.FC<WardrobeUploadModalProps> = ({
   open,
   authToken,
+  canRunAiExtract = true,
+  quotaExceededMessage,
+  onAfterExtract,
   onClose,
   onSaveBatch,
   onSaveSingle,
@@ -60,17 +67,22 @@ export const WardrobeUploadModal: React.FC<WardrobeUploadModalProps> = ({
   if (!open) return null;
 
   const runExtraction = async (payload: { imageDataUrl?: string; useShowcaseAsset?: boolean }, previewUrl: string) => {
+    if (!canRunAiExtract) {
+      setError(quotaExceededMessage || 'Daily AI usage limit reached for your plan.');
+      return;
+    }
     setError(null);
     setExtracting(true);
     setSourcePreview(previewUrl);
     setCandidates([]);
 
     try {
+      const freshToken = (await auth.currentUser?.getIdToken()) ?? authToken;
       const res = await fetch('/api/wardrobe/extract-image', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          ...(freshToken ? { 'X-Firebase-Auth': freshToken } : {}),
         },
         body: JSON.stringify(payload),
       });
@@ -90,6 +102,9 @@ export const WardrobeUploadModal: React.FC<WardrobeUploadModalProps> = ({
 
       setCandidates(withCrops);
       setSelectedIds(new Set(withCrops.map((c) => c.tempId)));
+      if (onAfterExtract) {
+        await onAfterExtract();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Extraction failed.');
     } finally {
